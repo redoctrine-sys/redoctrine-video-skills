@@ -5,7 +5,7 @@
 | # | Skill | Versi | Jalur asli | Memiliki (satu baris) |
 |---|---|---|---|---|
 | 1 | map-timeline | 0.1.0 (DRAFT) | `custom-skills/map-timeline` | Episode dokumenter peta-timeline end-to-end; format v4/v6.4 terkunci; gerbang P0–G5 |
-| 1b | map-collage-events | 0.1.0 (DRAFT) | `skills/map-collage-events` (repo ini) | Lapisan event kolase map-timeline (L14): mode panel/kolase, kartu kiri atas, heraldik terbukti, rel V4, zoom out dunia; mesin render Python/PIL + SFX placeholder |
+| 1b | map-collage-events | 0.2.0 (DRAFT) | `skills/map-collage-events` (repo ini) | Lapisan event kolase map-timeline (L14): mode panel/kolase, kartu kiri atas, heraldik terbukti, rel V4, zoom out dunia; mesin render Python/PIL + SFX placeholder |
 | 2 | script-forge | 2.3.2 | `custom-skills/script-forge` | Naskah terkunci (header, peta beat, tabel baris, naskah bersih TTS); gerbang G2 |
 | 3 | story-and-shots | tanpa versi | `universal-video-skills/skills/story-and-shots` | Shot plan (`shot_plan.json`, lint `rencana_cek.py`); pemilik teks rel/panel; gerbang G3, G-teks |
 | 4 | video-prompt-craft | tanpa versi | `universal-video-skills/skills/video-prompt-craft` | Brief/prompt per shot (gramatika 8 slot / JSON); hardening + anti-anakronisme |

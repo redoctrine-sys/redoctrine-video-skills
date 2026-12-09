@@ -24,7 +24,7 @@ tahap dan gerbang yang ditunjuk orchestrator.
 |---|---|---|
 | [redoctrine-video](skills/redoctrine-video/) | 0.1.0 | **Orchestrator** — penghubung end-to-end semua skill di bawah |
 | [map-timeline](skills/map-timeline/) | 0.1.0 | Episode dokumenter peta-timeline dunia (satu tahun jangkar + rentang) |
-| [map-collage-events](skills/map-collage-events/) | 0.1.0 | Lapisan event kolase map-timeline (mode panel/kolase, kartu kiri atas, rel V4, zoom out dunia) + mesin render |
+| [map-collage-events](skills/map-collage-events/) | 0.2.0 | Lapisan event kolase map-timeline (mode panel/kolase, kartu kiri atas, rel V4, zoom out dunia, keluarga cerita + anchor + phase bar) + mesin render |
 | [script-forge](skills/script-forge/) | 2.3.2 | Membentuk naskah terkunci (naskah bersih untuk TTS) |
 | [story-and-shots](skills/story-and-shots/) | — | Perencanaan shot: beat, shot list, storyboard, gerbang produksi |
 | [video-prompt-craft](skills/video-prompt-craft/) | — | Meracik prompt video/still |
@@ -51,7 +51,7 @@ dan `scripts/` bila ada). Untuk produksi video penuh, ikuti
 ## Status
 
 - `redoctrine-video` v0.1.0 — belum pernah menjalankan satu produksi pun.
-- `map-collage-events` v0.1.0 (DRAFT) — disetujui Skipper 2026-12-09 dari mockup + tes animasi 27 dtk; belum dipakai dengan VO.
+- `map-collage-events` v0.2.0 (DRAFT) — disetujui Skipper 2026-12-09 dari mockup + tes animasi 27 dtk; K10–K13 (keluarga cerita, anchor, phase bar + pelacak keluarga) dari mockup putaran 3–4; belum dipakai dengan VO.
 - `map-timeline` v0.1.0 (DRAFT) — pilot "The World When Constantinople
   Fell (1198–1210)" sedang dibangun dengan skill ini.
 - Repo tunggal per skill yang terbit lebih dulu (`map-timeline`,

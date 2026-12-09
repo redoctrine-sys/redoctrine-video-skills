@@ -1,5 +1,5 @@
 name: "map-collage-events"
 title: "Event kolase di atas peta"
-description: "Render the event layer of a map-timeline episode as paper collage on the locked v4 watercolour map and v6.4 frame: wide torn panel for main windows, pinned collage for sub-events, merged date+narration card, attested heraldry, rail pointer V4, world zoom-out for long jumps and chapter ends. Use when building, animating or QC-ing map-timeline event transitions."
+description: "Render the event layer of a map-timeline episode as paper collage on the locked v4 watercolour map and v6.4 frame: wide torn panel for main windows, pinned collage for sub-events, merged date+narration card, attested heraldry, rail pointer V4, world zoom-out for long jumps and chapter ends, story families (palette, anchor pin with relation coding, phase bar + family tracker rail head, synchronic slice, prolog roll-call). Use when building, animating or QC-ing map-timeline event transitions."
 category: "Work and knowledge"
 include_in_prompt: false
