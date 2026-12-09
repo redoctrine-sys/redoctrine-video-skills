@@ -6,27 +6,60 @@ from collage import *
 
 BASE = Image.open(paths.BASE).convert('RGB')
 LABELS = json.load(open(paths.LABELS))          # burned-in polity labels (base px)
+# B3 (Opus review Song v2, 2026-12-09): dasar tanpa label + lapisan label terpisah
+# (RGBA, hanya label + halo; komposit dengan tanpa-label = event-v4, <= 2 LSB).
+# Bila berkas tak ada (render lama), BASE_NL jatuh ke BASE dan LABEL_LAYER None —
+# animasi tetap jalan dengan perilaku lama (label baked, di bawah pin).
+BASE_NL = Image.open(paths.BASE_NL).convert('RGB') if os.path.exists(paths.BASE_NL) else BASE
+LABEL_LAYER = Image.open(paths.LABELS_PNG).convert('RGBA') if os.path.exists(paths.LABELS_PNG) else None
+
+
+def label_view(cam):
+    """B3: potongan lapisan label untuk pandangan kamera cam (MAP_W x MAP_H, RGBA).
+    Dikomposit DI ATAS pin/anchor/leader dan DI BAWAH tag/panel/rel.
+    None bila lapisan label tidak tersedia."""
+    if LABEL_LAYER is None:
+        return None
+    return Camera(LABEL_LAYER, cam.cx, cam.cy, cam.zoom).render()
 PAINT = paths.PAINT
 RAIL_STYLE = sys.argv[1] if len(sys.argv) > 1 else 'combo'
 
-# Robinson fitted to this base (anchors: Strait of Gibraltar, Venice)
-ROB = [(0, 1, 0), (5, .9986, .062), (10, .9954, .124), (15, .99, .186), (20, .9822, .248), (25, .973, .31),
-       (30, .96, .372), (35, .9427, .434), (40, .9216, .4958), (45, .8962, .5571), (50, .8679, .6176),
-       (55, .835, .6769), (60, .7986, .7346), (65, .7597, .7903), (70, .7186, .8435)]
-K, CX, CY = 630.0, 1919.0, 1117.0
+# ---------------- Robinson eksak (K14 Opus, 2026-12-09) ----------------
+# SALINAN PERSIS proyeksi peta dasar — sumber kebenaran:
+#   ~/workspace/produksi-1204/peta/render_peta_dunia_1204_v4.py :: proj()/proj1()
+# (Snyder; SS=2; hasil akhir 3840x2160). JANGAN ubah angka di sini; bila proyeksi
+# berubah, ubah di render script dan salin ulang ke sini.
+# geo() lama memakai fit manual (K=630, CX=1919, CY=1117, jangkar Gibraltar +
+# Venesia): skala horizontal 8% terlalu besar. Galat kecil di Eropa (Venesia
+# +2,4 px layar) tapi membesar ke timur (Hangzhou +28,5 px, Jiangxi +27,2 px,
+# Onon +23,6 px layar) — pin tergambar di laut. geo() WAJIB mengembalikan
+# piksel base 3840x2160 (SS=1). Semua pemakaian geo() (mockup3/4, anim,
+# anim_keluarga) ikut terkoreksi lewat fungsi ini.
+_RX = [1.0000, 0.9986, 0.9954, 0.9900, 0.9822, 0.9730, 0.9600, 0.9427, 0.9216,
+       0.8962, 0.8679, 0.8350, 0.7986, 0.7597, 0.7186, 0.6732, 0.6213, 0.5722, 0.5322]
+_RY = [0.0000, 0.0620, 0.1240, 0.1860, 0.2480, 0.3100, 0.3720, 0.4340, 0.4958,
+       0.5571, 0.6176, 0.6769, 0.7346, 0.7903, 0.8435, 0.8936, 0.9394, 0.9761, 1.0000]
+_PROJ_W, _PROJ_H, _PROJ_SS = 3840, 2160, 2
+_PROJ_K = _PROJ_W / 2560.0
+_PROJ_SCALE = (2440.0 * _PROJ_K) / (2 * 0.8487 * math.pi) * _PROJ_SS
 
 
 def rob(lat):
-    a = abs(lat)
-    for (l0, x0, y0), (l1, x1, y1) in zip(ROB, ROB[1:]):
-        if l0 <= a <= l1:
-            t = (a - l0) / (l1 - l0)
-            return x0 + (x1 - x0) * t, math.copysign(y0 + (y1 - y0) * t, lat)
+    """(rx, ry) Robinson per render script — ry TANPA tanda (tanda diterapkan geo())."""
+    a = min(abs(lat), 90.0)
+    i = min(int(a // 5), 17)
+    f = (a - i * 5) / 5.0
+    return (_RX[i] * (1 - f) + _RX[i + 1] * f,
+            _RY[i] * (1 - f) + _RY[i + 1] * f)
 
 
 def geo(lat, lon):
-    X, Y = rob(lat)
-    return CX + K * X * math.radians(lon), CY - K * (1.3523 / 0.8487) * Y
+    """lon/lat -> piksel base 3840x2160, SAMA PERSIS dengan proj1() render script / SS."""
+    rx, ry = rob(lat)
+    x = 0.8487 * math.radians(lon) * rx
+    y = 1.3523 * ry * (1 if lat >= 0 else -1)
+    return (_PROJ_W / 2 + x * _PROJ_SCALE / _PROJ_SS,
+            _PROJ_H / 2 - y * _PROJ_SCALE / _PROJ_SS)
 
 
 PLACES = {'venice': (45.44, 12.33), 'zara': (44.12, 15.23), 'const': (41.01, 28.98), 'gaillard': (49.24, 1.40)}

@@ -166,11 +166,14 @@ def g2():
 
 
 SLICE = [  # (lat, lon, kind, family, tag text, offsets)  month only where the directory has one (K5)
+    # B4 (Opus review Song v2, 2026-12-09): tag irisan N05 — 'NORMANDY · ROUEN · JUN'
+    # (dulu 'ROUEN · JUN'), 'OXUS · ANDKHUD 1204' (dulu 'ANDKHUD · 1204'),
+    # 'BENGAL · NADIA 1204' (dulu 'NADIA · 1204'); CONSTANTINOPLE dan STEPPE tetap.
     (41.00, 39.72, 'capital', 'B', 'TREBIZOND · APR', [(16, 6), (16, -30), (10, 22)]),
-    (49.44, 1.10, 'city', 'C', 'ROUEN · JUN', [(-110, -12), (-100, 12), (14, -30)]),
+    (49.44, 1.10, 'city', 'C', 'NORMANDY · ROUEN · JUN', [(-110, -12), (-100, 12), (14, -30)]),
     (47.5, 97.0, 'battle', 'E', 'STEPPE · 1204', [(14, -30), (-110, -30), (14, 8)]),
-    (36.95, 65.12, 'battle', 'D', 'ANDKHUD · 1204', [(14, 6), (14, -30), (-130, 6)]),
-    (23.40, 88.37, 'city', 'D', 'NADIA · 1204', [(14, 4), (-110, 6), (14, -30)]),
+    (36.95, 65.12, 'battle', 'D', 'OXUS · ANDKHUD 1204', [(14, 6), (14, -30), (-130, 6)]),
+    (23.40, 88.37, 'city', 'D', 'BENGAL · NADIA 1204', [(14, 4), (-110, 6), (14, -30)]),
     (30.03, 31.23, 'other', 'G', 'FUSTAT · DEC', [(-100, 8), (14, 10), (-100, -26)]),
     (30.25, 120.17, 'other', 'F', "LIN'AN · SPRING", [(14, 4), (14, -30), (-130, 4)]),
 ]

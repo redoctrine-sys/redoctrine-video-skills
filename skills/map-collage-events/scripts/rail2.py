@@ -5,13 +5,16 @@ import paths
 from PIL import Image, ImageDraw
 from collage import *
 
-# harmonised with the map: B = Byzantine purple, C = Angevin blue, D = Ayyubid gold; A/E/F/G own hues
+# harmonised with the map: B = Byzantine purple, C = Angevin blue, D = Ayyubid gold; A own hue.
+# B2 (Opus review Song v2, 2026-12-09): F = hijau Song (34,110,60) — pink lama (176,64,118)
+# menyesatkan di sebelah wash Sena; E = umber Kerait/Naiman (150,98,58) — zaitun lama
+# (88,110,52) hanya ~12 dE dari hijau F. G = slate.
 FAM = {'A': ('THE CRUSADE', 'THE ROAD TO CONSTANTINOPLE', (140, 28, 40)),
        'B': ('BYZANTIUM', 'BYZANTIUM IN PIECES', (122, 52, 132)),
        'C': ('LATIN KINGS', 'KINGS OF LATIN EUROPE', (46, 92, 168)),
        'D': ('ISLAMIC WORLD', 'THE ISLAMIC WORLD', (214, 152, 32)),
-       'E': ('STEPPE', 'STORM ON THE STEPPE', (88, 110, 52)),
-       'F': ('EAST ASIA', 'EAST AND SOUTH ASIA', (176, 64, 118)),
+       'E': ('STEPPE', 'STORM ON THE STEPPE', (150, 98, 58)),
+       'F': ('EAST ASIA', 'EAST AND SOUTH ASIA', (34, 110, 60)),
        'G': ('IDEAS', 'IDEAS AND TRADE', (84, 104, 118)),
        '-': ('', '', (150, 144, 134))}
 ORDER = 'ABCDEFG'
