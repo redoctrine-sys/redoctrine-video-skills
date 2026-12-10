@@ -105,3 +105,22 @@ keputusan Opus 5–9 yang disetujui Skipper 2026-12-09.
 - **Durasi:** boleh panjang asal penonton paham (kejelasan > durasi).
 - **Metode v2 + batas usaha:** target min $1.000/bln; 4 video/bln; maks 10 video
   sebelum bukti monetisasi; G0 sebelum naskah/VO.
+
+## 2026-12-10 malam — pengecualian yang disetujui atas keputusan terkunci (uji 30 dtk butir 6a/6b)
+
+Keduanya PENGECUALIAN sempit yang disetujui Skipper dengan sadar, bukan pencabutan
+keputusan asal. Di luar cakupannya, keputusan asal tetap berlaku.
+
+- **6a — opsi A (Skipper 2026-12-10 20:58, "6a. Setuju saran opus"):** shot dunia
+  (zoom plan ≤ 1,1) yang memuat panel memakai zoom 1,1 (tetap mode rel zoom out,
+  K12a) dan kamera dijepit ke tepi base, target sedekat mungkin ke (800,311):
+  Konstantinopel x ≈ 703, ±60 px bersih dari panel. Menyimpang dari **Z1 = 0,989**
+  dan **marker panel (800,311)** (Skipper 2026-12-10 14:44) hanya untuk shot dunia
+  ber-panel. Opsi B–E ditolak. Rincian: map-collage-events §7; map-timeline §4
+  "Kamera saat panel penuh".
+- **6b — pengecualian shot pendek (Skipper 2026-12-10 20:58, "6b. Izinkan"):**
+  "panel mengikuti durasi shot bila shot < 6 dtk" — panel milik shot < 6,0 dtk boleh
+  tampil < 6 dtk tanpa menunggu, asal panel berikutnya masuk tidak lebih awal dari
+  akhir shot itu − 0,40 dtk. Pengecualian atas **min 6 dtk** (Opus keputusan 1–4 (c),
+  "panel kedua menunggu atau digabung"); shot ≥ 6 dtk tetap memakai menunggu/gabung.
+  Gerbang: `rencana_cek.py panel6` / `lint` (`cek_panel_min6`). Rincian: map-timeline §4.

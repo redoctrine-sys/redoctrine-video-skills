@@ -438,16 +438,24 @@ def cek_builder_s9(path):
 
 
 PANEL_MIN_S = 6.0      # Opus keputusan 1–4 (c) "Panel ditahan … minimal 6 detik" (keputusan-terkunci)
+PANEL_IKUT_SHOT_TOL_S = 0.40   # 6b: panel berikutnya boleh masuk paling awal akhir shot − 0,40 (toleransi masuk)
 
 
-def cek_panel_min6(shots):
+def cek_panel_min6(shots, pengecualian=None):
     """Butir 6b perbaikan tes 30 dtk (2026-12-10; map-timeline §4 "Panel ditahan min 6 dtk").
     Panel yang tampil terpisah (bukan gabung, tampil_dtk > 0) diurutkan menurut masuk_s_aktual;
     selang masuk -> masuk panel BERIKUTNYA (crossfade 400 ms TIDAK dihitung) wajib >= 6,0 dtk.
     Jalan keluar yang sah ada di plan, bukan di builder: panel berikutnya MENUNGGU (masuk_s_aktual =
     masuk_s_aktual sebelumnya + 6,0; tunggu_dtk dicatat) atau DIGABUNG (tampil_dtk 0) bila menunggu
     melewati akhir narasinya sendiri — sama dengan build_shot_plan (Keputusan 4). Panel terakhir
-    plan/rentang tidak diukur (tidak ada panel berikutnya). Kembalikan [(sid, kode, detail)]."""
+    plan/rentang tidak diukur (tidak ada panel berikutnya). Kembalikan [(sid, kode, detail)].
+
+    PENGECUALIAN 6b (DISETUJUI Skipper 2026-12-10 20:58, "6b. Izinkan"; pengecualian atas
+    min 6 dtk yang terkunci): "panel mengikuti durasi shot bila shot < 6 dtk". Panel milik shot
+    yang durasinya (t_selesai_s − t_mulai_s) < 6,0 dtk boleh tampil < 6 dtk tanpa menunggu, asal
+    panel berikutnya masuk tidak lebih awal dari akhir shot itu − 0,40 dtk (panel tidak dipotong di
+    tengah shot-nya sendiri). Kasus seperti itu LOLOS dan dicatat ke `pengecualian` (list, opsional)
+    sebagai (sid, "panel-min6-pengecualian-6b", detail)."""
     out, panel = [], []
     for s in shots:
         if not isinstance(s, dict):
@@ -460,10 +468,19 @@ def cek_panel_min6(shots):
             continue
         if str(p.get("sinkron_keputusan", "")).startswith("gabung") or p.get("tampil_dtk") == 0:
             continue
-        panel.append((m, s.get("id") or "-", (s.get("event") or {}).get("id")))
+        t0, t1 = s.get("t_mulai_s"), s.get("t_selesai_s")
+        dur = (t1 - t0) if isinstance(t0, (int, float)) and isinstance(t1, (int, float)) else None
+        panel.append((m, s.get("id") or "-", (s.get("event") or {}).get("id"), dur, t1))
     panel.sort()
-    for (m0, sid, ev), (m1, sid1, ev1) in zip(panel, panel[1:]):
+    for (m0, sid, ev, dur, t1), (m1, sid1, ev1, _d1, _t1) in zip(panel, panel[1:]):
         if m1 - m0 < PANEL_MIN_S - 1e-6:
+            if dur is not None and dur < PANEL_MIN_S - 1e-6 and m1 >= t1 - PANEL_IKUT_SHOT_TOL_S - 1e-6:
+                if pengecualian is not None:
+                    pengecualian.append((sid, "panel-min6-pengecualian-6b",
+                                         f"panel {ev} tampil {m1 - m0:.3f} dtk < {PANEL_MIN_S}, mengikuti durasi shot "
+                                         f"{sid} {dur:.3f} dtk (akhir {t1:.3f}; panel {ev1} {sid1} masuk {m1:.3f}) — "
+                                         f"LOLOS lewat pengecualian 6b (Skipper 2026-12-10 20:58)"))
+                continue
             out.append((sid, "panel-min6",
                         f"panel {ev} tampil {m1 - m0:.3f} dtk (masuk {m0:.3f} -> panel {ev1} {sid1} masuk {m1:.3f}) "
                         f"< {PANEL_MIN_S} — panel {ev1} wajib MENUNGGU sampai {m0 + PANEL_MIN_S:.3f} atau DIGABUNG "
@@ -698,9 +715,13 @@ def cek_gerbang_animatic(plan_path, plan, shots, salah, catatan, rentang=None, b
             g(sid, "s7-geser", f"masuk_s_aktual − masuk_s = {aktual - masuk:.3f} dtk > 0,4")
 
     # ---------- butir 6b (2026-12-10): panel tampil min 6 dtk
-    for sid, kode, det in cek_panel_min6(sh):
+    _p6_kecuali = []
+    for sid, kode, det in cek_panel_min6(sh, _p6_kecuali):
         if dalam(sid):
             g(sid, kode, det)
+    for sid, kode, det in _p6_kecuali:
+        if dalam(sid):
+            catatan.append((sid, f"[{kode}] {det}"))
 
     # ---------- B3-b (tanggal di layar)
     dir_tgl = {}
@@ -1248,10 +1269,14 @@ def main():
         return 2
     if a.perintah == "panel6":
         pl = muat(a.berkas[0])
-        hasil = cek_panel_min6(pl.get("shots") or [])
+        kecuali = []
+        hasil = cek_panel_min6(pl.get("shots") or [], kecuali)
+        for sid, kode, det in kecuali:
+            print(f"LOLOS-PENGECUALIAN [{kode}] {sid}: {det}")
         for sid, kode, det in hasil:
             print(f"GAGAL [{kode}] {sid}: {det}")
-        print(f"PANEL6: {'GAGAL' if hasil else 'LOLOS'} — {len(hasil)} pelanggaran ({a.berkas[0]})")
+        print(f"PANEL6: {'GAGAL' if hasil else 'LOLOS'} — {len(hasil)} pelanggaran, "
+              f"{len(kecuali)} pengecualian 6b ({a.berkas[0]})")
         return 1 if hasil else 0
     return lint(a.berkas[0], a.rentang, a.builder, a.ledger)
 
