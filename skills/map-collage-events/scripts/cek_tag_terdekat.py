@@ -128,9 +128,15 @@ def suntik_palsu(mesin, fi):
     from PIL import Image
     _, ctx = mesin.render(fi)
     titik = mesin.titik_tampil(ctx)
-    if len(titik) < 2:
+    # rev. 2026-12-10 (uji 30 dtk): pasangan titik WAJIB terpisah >= 30 px. Marker yang berimpit
+    # dengan anchor (marker Konstantinopel = titik anchor) bukan "marker lain" — tag palsu di atasnya
+    # memang paling dekat ke pin sendiri, jadi uji itu tidak menguji apa pun (dulu dilaporkan
+    # "gerbang rusak").
+    pas = next(((a, b) for i, a in enumerate(titik) for b in titik[i + 1:]
+                if math.hypot(a[2][0] - b[2][0], a[2][1] - b[2][1]) >= 30), None)
+    if pas is None:
         return None
-    (_, n1, p1), (_, n2, p2) = titik[0], titik[1]
+    (_, n1, p1), (_, n2, p2) = pas
     img = Image.new('RGBA', (60, 20), (200, 60, 30, 255))
     r = dict(img=img, x=p2[0] - 30, y=p2[1] - 10, s=1.0, a=1.0)
     return dict(idx=-1, nama=f'TAG PALSU (milik {n1}, ditaruh di atas {n2})', r=r, pin_xy=p1, r_dot=None,
@@ -186,9 +192,13 @@ def main():
     if args.uji_negatif:
         print()
         print('-- uji negatif --')
+        fi = None
         for sh in shots:
-            fi = next(iter(mesin.sampel_shot(sh)), None)
-            palsu = suntik_palsu(mesin, fi) if fi is not None else None
+            palsu = None
+            for fi in mesin.sampel_shot(sh):
+                palsu = suntik_palsu(mesin, fi)
+                if palsu is not None:
+                    break
             if palsu is None:
                 continue
             rows, _ = cek_frame(mesin, fi, palsu)
@@ -199,7 +209,8 @@ def main():
                   + (f'  {r[0][2]}' if r else ''))
             break
         if neg is None:
-            print('  tidak ada frame dengan >= 2 titik pin untuk uji negatif')
+            print('  tidak ada frame sampel dengan >= 2 titik pin terpisah >= 30 px — uji negatif DILEWATI '
+                  '(bukan lolos; jalankan uji negatif pada rentang yang punya dua pin terpisah)')
         elif not neg:
             gagal.append('uji negatif: tag palsu di atas marker lain TIDAK tertangkap — gerbang rusak')
     print()

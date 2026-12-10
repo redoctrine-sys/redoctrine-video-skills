@@ -52,7 +52,9 @@ from PIL import Image
 
 SKRIP = os.path.dirname(os.path.abspath(__file__))
 WS = os.path.expanduser('~/workspace')
-PLAN_DEFAULT = os.environ.get('MC_SHOTPLAN', os.path.join(WS, 'produksi-1204', 'shot_plan.json'))
+# MC_PLAN = jalur resmi builder plan non-pilot (anim_3menit, 2026-12-10 butir 1): gerbang memakai plan
+# yang sama dengan builder bila --plan tidak diberikan.
+PLAN_DEFAULT = os.environ.get('MC_PLAN') or os.environ.get('MC_SHOTPLAN', os.path.join(WS, 'produksi-1204', 'shot_plan.json'))
 CARI_BUILDER = [SKRIP, os.path.join(WS, 'map-collage')]
 TOL, TOL_NOLEADER, THR = 2.0, 3.0, 40
 ALPHA_TAMPAK = 200 / 255.0
@@ -377,7 +379,9 @@ class Mesin:
         elif jenis == 'lapis_label':
             r.update(cam=a[0])
         elif jenis == 'rel':
-            r.update(rows=[tuple(x) for x in a[1]], t=a[2], varian=a[3] if len(a) > 3 else k.get('variant'))
+            r.update(rows=[tuple(x) for x in a[1]], t=a[2], varian=a[3] if len(a) > 3 else k.get('variant'),
+                     mode=k.get('mode', 'in'), aktif=k.get('aktif'),
+                     hist_ids=[h[0] for h in (k.get('hist') or [])])
         elif jenis == 'denyut':
             r.update(p=(a[1], a[2]))
         elif jenis == 'subtitle':

@@ -145,25 +145,17 @@ sendirian (vonis akhir tetap G-HUMAN/Skipper).
 
 **Daftar cek (tiap cek = TEMUAN bila gagal; catatan ≠ lulus):**
 
-- **Layout v6.4:** rel timeline di KANAN 224 px penuh atas-bawah; event
-  aktif DIPATOK di slot bawah dan sesuai dengan yang dinarasikan; event
-  masa depan TIDAK tampil di rel; panel CK 830×467 (gambar kiri + info
-  kanan 2:1); subtitle band 97 px tepi-ke-tepi terpotong di rel; ticker
-  kiri atas mengikuti jendela aktif (bukan statis); legenda di bawah rel
-  dengan simbol warna jenuh; font Alegreya. Rel melangkah naik 44 px/400
-  ms ease-out cubic lalu diam; tanpa thumbnail (strip warna wilayah 4 px
-  di kiri tiap entri).
+- **Bingkai dan rel:** periksa terhadap map-timeline §0 L13/§4 + `format/v<versi>.json` episode (angka tidak disalin ke sini). Rel di KANAN; slot aktif = event panel/kartu yang tampil; event masa depan tidak tampil; band subtitle burn-in; kartu kiri atas mengikuti event aktif.
 - **Peta v4:** peta dasar TANPA garis batas polity (border hanya untuk
   polity event aktif + tetangga langsungnya); 7 wilayah event masing-masing
   satu warna bold BERBEDA; M1/M2 sembunyi default; laut = kertas tanpa
   warna; tanpa bingkai piano-key dan tanpa garis tepi globe.
-- **Sinkronisasi panel–timeline–narasi:** teks panel = baris narasi dari
-  naskah ATAU kutipan bersumber dengan atribusi; panel, rel, dan narasi
+- **Sinkronisasi panel–timeline–narasi:** teks panel/kartu = kartu fakta dari shot plan (mode `kutipan` untuk kutipan bersumber beratribusi); panel, rel, dan narasi
   menunjukkan event yang sama pada waktu yang sama. Tidak sinkron =
   TEMUAN (cacat v4 yang paling merusak). Toleransi diputuskan Opus
   2026-12-08: panel↔rel↔ticker 0 frame; awal transisi visual ↔ onset
   suara target −0,20 dtk (diterima −0,40 s.d. +0,10 s); panel masuk
-  onset_s + offset_s − 0,20 dtk, ditahan min 6 dtk.
+  onset_s + offset_s − 0,20 dtk, ditahan menurut amandemen 7c (12 dtk bila event berikutnya ≥16 dtk; selain itu min 6 dtk).
 - **Teks panel vs footer:** teks panel tidak boleh tumpang tindih footer/
   band subtitle; wilayah event berwarna tanpa label nama polity kecil di
   peta = TEMUAN (warna event TIDAK butuh entri legenda — diputuskan Skipper
@@ -175,9 +167,7 @@ sendirian (vonis akhir tetap G-HUMAN/Skipper).
 - **Marker:** marker event tetap di lokasi sesudah panel memudar; warna
   isi marker sama dengan legenda (bintang emas, kotak biru, X merah).
 - Tulis tiap temuan dengan timestamp + nomor frame `[TERBUKTI-FRAME]`,
-  seperti lapis (6). Aturan marker lampau mengecil (usulan Opus, belum
-  diputuskan Skipper) TIDAK dipakai sebagai gerbang — bila terlihat
-  janggal, catat sebagai pertanyaan untuk Skipper, bukan sebagai TEMUAN.
+  seperti lapis (6). Aturan marker lampau (22/14/5 px, ambang 6 event) dan panel geser x=16/210 sudah DIPUTUSKAN (#3/#7) dan dipakai sebagai cek.
 
 ## Pipeline
 
@@ -337,7 +327,7 @@ atas SELURUH video pada 2 fps, lalu empat turunan terukur.
   rantai malam (2026-12-03), mode bertahap itu menjadi perilaku
   bawaan skrip sendiri. Status tetap [T].
 - **Map-timeline (v6.4):** jalankan dengan `--pita-bawah 0.135` (97/720),
-  bukan bawaan 0.125. Skrip belum mengenal rel kanan 224 px: teks rel,
+  bukan bawaan 0.125. Skrip belum mengenal rel kanan (lebar dari format episode; v6.4 224 px, v6.5 160 px): teks rel,
   legenda, dan ticker menghasilkan WARN margin (derau dikenal — triase
   mata), dan label peta yang masuk zona rel TIDAK terdeteksi (cek mata
   wajib di setiap pull-back). Teks panel CK yang tumpang tindih

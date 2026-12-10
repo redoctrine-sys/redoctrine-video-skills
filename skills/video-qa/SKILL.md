@@ -68,20 +68,12 @@ note, when it misses.
   the other two QC layers check against the same claims.
 - **Joos retention lens** (map-timeline §3.11,
   `map-timeline/references/lensa-retensi-joos.md`) is part of G4 and must
-  appear in the G4 report. Owner: UNCLEAR until Skipper assigns.
-- **Panel–timeline–narration sync.** Panel text = a narration line from the
-  locked script OR a sourced quote with on-screen attribution (invented
-  quotes = FAIL); the rail's pinned-bottom active event and the narration
-  show the same event at the same time.
-- **Layout v6.4.** Rail on the RIGHT, 224 px, full height; active event
-  pinned bottom; no future events in the rail; CK panel 830×467 (image left
-  + info right 2:1); subtitle band 97 px edge-to-edge cut at the rail;
-  ticker top-left following the active window; legend below the rail with
-  saturated-color symbols; Alegreya fonts. Full-screen panels and
-  timeline-left are FAILs, not variants.
+  appear in the G4 report. Owner: video-analyzer layer (1)/(7) [proposal — pending Skipper, redoctrine-video §11.9].
+- **Panel–timeline–narration sync.** Panel/card text = the fact card from the shot plan (map-timeline §4; `kutipan` mode for sourced quotes with on-screen attribution; invented quotes = FAIL); the rail's active slot and the narration show the same event at the same time.
+- **Frame and rail.** Check against map-timeline §0 L13/§4 + the episode's `format/v<version>.json`; numbers are not copied here. Always: rail on the RIGHT, active event in the active slot, no future events, subtitle band burned in, top-left card follows the active event. Full-screen panels and timeline-left are FAILs.
 - **Map v4.** Base map shows NO polity borders (borders only for the active
-  polity + its direct neighbors); 7 event regions in 7 different bold
-  colors; M1/M2 hidden by default; sea = uncolored paper; no piano-key
+  polity + its direct neighbors); each event region in its own bold colour
+  (8 in the 1204 pilot, incl. Southern Song); M1/M2 hidden by default; sea = uncolored paper; no piano-key
   frame, no globe edge line.
 - **Panel images.** One style only (original Delacroix + Delacroix-style
   AI); a different image per event; generated images labeled
@@ -104,7 +96,7 @@ note, when it misses.
   jangkar target **−0,20 dtk** (diterima −0,40 s.d. +0,10 s — di luar itu
   GAGAL keras); visual ↔ kata kunci event (bila `offset_s` dipakai)
   ±0,5 dtk = peringatan. Panel masuk pada `onset_s + offset_s − 0,20
-  dtk`, crossfade 400 ms, ditahan min 6 dtk. Report the measured offset
+  dtk`, crossfade 400 ms, ditahan menurut amandemen 7c (12 dtk bila event berikutnya ≥16 dtk; selain itu min 6 dtk). Report the measured offset
   in seconds and do not round it to a pass.
 - **Map state over time.** Active region full colour; past regions diluted
   (k = 0.45); future-event regions NOT coloured (plain land). Borders only
@@ -114,15 +106,12 @@ note, when it misses.
   after ±4 min); no future events. Rail starts from 1 line and fills
   gradually — a sparse rail in the first minutes is correct, not a
   defect (future events hidden, decided by Opus 2026-12-08).
-- **Legend honesty.** No legend entry for a symbol that is not drawn.
-  Approximate borders are dashed orange matching the legend.
-- **Labels vs rail.** No map label inside or touching the 224 px rail
-  zone, especially at pull-backs (v4 defect "Adrianople").
+- **Legend honesty.** No legend entry for a symbol that is not drawn; the legend has 3 rows (Capital/City/Battle), "Approx. border" was removed (#10).
+- **Labels vs rail.** No map label inside or touching the rail zone (width from the episode format), especially at pull-backs.
 - **Panel credit line.** Original paintings carry painter + year
   (e.g. Delacroix, 1840) in the panel credit line; generated stills carry
   "AI generated".
 - **Reference warning.** `proyek-pilot/peta/tes-90-detik-v4.mp4` is NOT the
   locked map v4 / layout v6.4. Never compare against it.
-- Verdict per shot: ship / fix (one variable) / cut — same as above. The
-  marker-shrink rule for past events (Opus proposal, not yet decided by
-  Skipper) is NOT a gate; do not fail a shot on it.
+- Verdict per shot: ship / fix (one variable) / cut — same as above.
+- The past-marker rule (22/14/5 px, threshold 6 events, reset per chapter) was DECIDED (#3, 2026-12-09) and IS a gate. Panel position: the collage panel sits at a fixed left position and the camera keeps the event location visible (active marker on screen at (800,311), map-timeline §4); the gate is "event location not covered by the panel/fact sheet while the panel shows". "x=16/210" belonged to the retired v6.4 CK panel and is NOT a gate.

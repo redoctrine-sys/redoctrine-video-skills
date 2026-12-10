@@ -19,9 +19,18 @@ Pelanggaran (GAGAL bila >= 1):
       PROLOG/HOOK (termasuk ev_001);
   (3) simbol node baris event != jenis marker peta event itu (mt.marker[0].jenis shot pertama
       event; tanpa marker = 'other' / titik krem);
-  (4) baris event ber-`event.rel.kilas_balik: true` tanpa penanda kilas balik. Kontrak penanda
-      (bentuk visual TERTUNDA keputusan Skipper, K3=C): baris rel membawa elemen ke-5+
-      berupa string 'kilas_balik' atau dict {'kilas_balik': True};
+  (4) baris event ber-`event.rel.kilas_balik: true` tanpa penanda kilas balik, ATAU teks penanda
+      yang digambar menyatakan fase berbeda dari tanggal entri itu sendiri. Kontrak penanda:
+      baris rel membawa elemen ke-5+ berupa string 'kilas_balik' atau dict {'kilas_balik': True};
+      teks = label fase dari tanggal entri — 'PRE FALL' / 'THE FALL' / 'POST FALL' (DIPUTUSKAN
+      Skipper 2026-12-10 19:10, N1 = opsi A; posisi (1158,593) slot varian D + daftar sesudah
+      tanggal, 18:39). Harapan dihitung dari EVENT PLAN (event.rel.tahun_cerita bila ada, selain
+      itu rail2.yr(event.rel.tanggal / ticker)) dengan batas fase rail2.FASE (pra < 1204,25 <=
+      peristiwa < 1205,0 <= pasca), lalu dibandingkan dengan teks yang dicatat rail2
+      (RAIL_STATE stats 'penanda_kb'). GAGAL juga bila tanggal entri tanpa tahun (penanda tidak
+      bisa ditentukan; tidak ditebak). RIWAYAT: sampai 2026-12-10 butir ini menegakkan teks
+      konstan 'PRE FALL' untuk semua entri (salah fakta untuk entri >= 1204,25, review global
+      ronde 2 N1);
   (5) pointer topik bertanggal (B3-b butir 5): baris yang bukan event (selain kepala 'PROLOG')
       dengan kolom tanggal tidak kosong.
 Sampel: sampel B1-a (alpha penuh tag, tengah, akhir) + tiap panel masuk/keluar dan tiap kartu
@@ -84,9 +93,38 @@ class Rel:
             return kartu[-1], 'kartu'
         return None, ('kartu ' + str(kartu[-1]) if kartu else 'tanpa kartu')
 
-    def nilai(self, rows, tampil, bab):
-        """Daftar pelanggaran untuk satu frame."""
+    def penanda_harap(self, e):
+        """Label fase dari tanggal entri event plan `e` (N1 = A). None bila tanpa tahun."""
+        r2 = self.m.rail2
+        ev = self.ev[e]
+        rel = ev.get('rel') or {}
+        if rel.get('tahun_cerita') is not None:
+            y = float(rel['tahun_cerita'])
+        else:
+            y = r2.yr(rel.get('tanggal') or ev.get('ticker') or '')
+        return None if y is None else r2.FASE_TAMPIL[r2.fase_dari_tahun(y)[0]]
+
+    def nilai_penanda(self, stats):
+        """Butir (4) teks: tiap penanda yang DIGAMBAR rail2 (stats 'penanda_kb') harus sama
+        dengan label fase dari tanggal entrinya sendiri."""
         out = []
+        for p in (stats or {}).get('penanda_kb', []) or []:
+            e = self.kunci.get((p['tanggal'], p['nama']))
+            if p['teks'] is None:
+                out.append(f'(4) {e or "?"} "{p["tanggal"]} · {p["nama"]}" ({p["tempat"]}): tanggal entri tanpa '
+                           f'tahun — penanda kilas balik tidak bisa ditentukan')
+                continue
+            if e is None:
+                continue                    # bukan event plan: (5) menangani pointer bertanggal
+            harap = self.penanda_harap(e)
+            if p['teks'] != harap:
+                out.append(f'(4) {e} "{p["tanggal"]} · {p["nama"]}" ({p["tempat"]}): penanda "{p["teks"]}" '
+                           f'!= fase tanggal entri "{harap}"')
+        return out
+
+    def nilai(self, rows, tampil, bab, stats=None):
+        """Daftar pelanggaran untuk satu frame."""
+        out = self.nilai_penanda(stats)
         if not rows:
             return out
         aktif = rows[-1]
@@ -131,6 +169,156 @@ def sampel_tambahan(mesin, sh):
     return out
 
 
+# ---- v6.5: rel dua mode — butir (6)–(10) (map-collage-events §7 rev. 2026-12-10) ----
+FAM_NAMA = {'A': 'THE CRUSADE', 'B': 'BYZANTIUM', 'C': 'LATIN KINGS', 'D': 'ISLAMIC WORLD',
+            'E': 'STEPPE', 'F': 'EAST ASIA', 'G': 'IDEAS'}
+TAHUN_KEPALA = {'BEFORE': '1198–1204', 'THE FALL': '1204', 'AFTER': '1205–1210'}
+
+
+class AturanMode:
+    """Mode rel + kini + riwayat dihitung ULANG dari plan, tidak mengimpor builder
+    (hanya rail2.tahun_cerita/fase_dari_tahun sebagai fungsi murni)."""
+    def __init__(self, plan, rail2, zoom_maks=1.1, min_s=4.0):
+        self.r2 = rail2
+        sh = plan['shots']
+        self.shots = sh
+        self.runs, cur = [], []
+        for s in sh + [None]:
+            z = None if s is None else ((s.get('mt') or {}).get('kamera') or {}).get('zoom')
+            if z is not None and z <= zoom_maks:
+                cur.append(s)
+                continue
+            if cur:
+                t0 = cur[0]['t_mulai_s']
+                if cur[-1]['t_selesai_s'] - t0 >= min_s:
+                    self.runs.append((t0, s['t_mulai_s'] if s is not None else cur[-1]['t_selesai_s']))
+                cur = []
+        t_end = sh[-1]['t_selesai_s']
+        self.switch = sorted([(a, 'out') for a, _b in self.runs if a > 0] +
+                             [(b, 'in') for _a, b in self.runs if b < t_end])
+        self.ev = {}
+        for s in sh:
+            e = s.get('event')
+            if e and e['id'] not in self.ev:
+                rel = e.get('rel') or {}
+                self.ev[e['id']] = (rail2.tahun_cerita(e), bool(rel.get('kilas_balik')), bool(rel.get('lompat_maju')))
+
+    def mode(self, t):
+        return 'out' if any(a <= t < b for a, b in self.runs) else 'in'
+
+    def jendela(self, t):
+        return next(((ts, m) for ts, m in self.switch if ts - 0.4 <= t < ts), None)
+
+    def hist(self, t):
+        seen = []
+        for s in self.shots:
+            if s['t_mulai_s'] > t:
+                break
+            a = ((s.get('mt') or {}).get('rel') or {}).get('aktif')
+            if a and a not in seen:
+                seen.append(a)
+        return seen
+
+    def kini(self, t, prolog_end):
+        if t < prolog_end:
+            return 1198.0 + 6.0 * min(t / prolog_end, 1.0)
+        k = None
+        # beat TERAKHIR (bukan maks): telusuri urutan shot, bukan urutan unik
+        for s in self.shots:
+            if s['t_mulai_s'] > t:
+                break
+            a = ((s.get('mt') or {}).get('rel') or {}).get('aktif')
+            y, kb, lm = self.ev.get(a, (None, False, False))
+            if a and not kb and not lm and y is not None and y >= 1198:
+                k = y
+        return k
+
+
+def nilai_v65(st, t, aturan, prolog_end):
+    """Pelanggaran butir (6)–(10) untuk satu frame dari RAIL_STATE builder."""
+    out = []
+    if not st:
+        return ['(6) RAIL_STATE kosong — builder bukan v6.5']
+    harap = aturan.mode(t)
+    if st['mode'] != harap:
+        out.append(f'(6) mode {st["mode"]} != aturan {harap} pada t={t:.3f}')
+    jw = aturan.jendela(t)
+    if jw:
+        ts, baru = jw
+        p = (t - (ts - 0.4)) / 0.4
+        if st.get('mode_baru') != baru or abs(st.get('p', 1.0) - p) > 1 / 12:
+            out.append(f'(9) crossfade ke {baru} (selesai {ts:.3f}): builder mode_baru={st.get("mode_baru")} p={st.get("p")}, harap p={p:.2f}')
+    elif st.get('mode_baru') is not None:
+        out.append(f'(9) crossfade berjalan di luar jendela 400 ms sebelum t_mulai_s (t={t:.3f})')
+    rows, stats = st['rows'], st['stats'] or {}
+    if rows and stats.get('slot') != tuple(rows[-1][:2]):
+        out.append(f'(1/v6.5) slot {stats.get("slot")} != baris aktif {tuple(rows[-1][:2])} (mode {st["mode"]})')
+    if st['mode'] == 'in':
+        if stats.get('n_baris', 0) > 12:
+            out.append(f'(7) {stats["n_baris"]} baris > 12')
+        nama_h = FAM_NAMA.get(rows[-1][2], 'THE WORLD') if rows else 'THE WORLD'
+        kini = aturan.kini(t, prolog_end)
+        fase_h = aturan.r2.fase_dari_tahun(kini)[0]
+        baris1_h = aturan.r2.FASE_TAMPIL[fase_h] + ' · ' + TAHUN_KEPALA[fase_h]
+        if stats.get('kepala') != (baris1_h, nama_h):
+            out.append(f'(7) kepala {stats.get("kepala")} != {(baris1_h, nama_h)}')
+    else:
+        harap_ids = {a for a in aturan.hist(t) if aturan.ev.get(a, (None,))[0] is not None}
+        titik = {e for v in (stats.get('jalur') or {}).values() for e in v.get('evs', [])}
+        if titik != harap_ids:
+            out.append(f'(8) titik jalur ≠ riwayat rel.aktif: lebih {sorted(titik - harap_ids)[:5]}, kurang {sorted(harap_ids - titik)[:5]}')
+    for nama, teks, tw, maks in stats.get('terlalu_lebar', []):
+        out.append(f'(10) {nama} "{teks}" {tw} px > {maks} px')
+    eb = stats.get('penanda_slot')
+    if eb and eb[1] + 13 >= 623:
+        out.append(f'(10) penanda kilas balik "{eb[2]}" di y={eb[1]} menyentuh pita subtitle')
+    return out
+
+
+def cek_piksel_penanda_kb(im, st):
+    """MT-8 (review global 2026-12-10): penanda kilas balik di slot harus TAMPAK di piksel —
+    bukan hanya tercatat. Cek ini hanya mengukur KEHADIRAN glif emas (tidak membaca teks); teks
+    penanda (label fase dari tanggal entri, N1 = A) diperiksa butir (4) dari stats 'penanda_kb'.
+    Hanya di frame diam (tanpa langkah/crossfade). Ambang: >= 30 piksel emas (jarak RGB ke
+    (245,190,50) <= 60) di kotak x1158–1250, y590–612, dan 0 piksel emas di pita subtitle tepat
+    di bawahnya (y623–630). Mockup 2-mode terukur 64 px pada tol 60 dengan teks 'PRE FALL'
+    (teks terpendek dari tiga label; 'THE FALL'/'POST FALL' lebih lebar -> lebih banyak piksel)."""
+    stats = (st or {}).get('stats') or {}
+    slot = stats.get('penanda_slot')
+    if not slot or slot[2] is None or st.get('mode_baru') is not None or st.get('langkah'):
+        return []
+    try:
+        import numpy as np
+    except ImportError:
+        return ['(10p) numpy tidak ada — cek piksel penanda kilas balik TIDAK TERUKUR']
+    a = np.asarray(im.convert('RGB')).astype(int)
+    def emas(y0, y1):
+        r = a[y0:y1, 1158:1250]
+        return int((np.abs(r - np.array([245, 190, 50])).sum(axis=2) <= 60).sum())
+    n, bawah = emas(590, 613), emas(623, 631)
+    out = []
+    if n < 30:
+        out.append(f'(10p) penanda "{slot[2]}" tidak tampak di piksel: {n} px emas < 30 (y590–612)')
+    if bawah > 0:
+        out.append(f'(10p) {bawah} px emas penanda "{slot[2]}" di pita subtitle y623–630')
+    return out
+
+
+cek_piksel_pre_fall = cek_piksel_penanda_kb     # nama lama (MT-8), dipertahankan untuk pemanggil lama
+
+
+def sampel_switch(mesin, sh, aturan):
+    out = []
+    f0, f1 = mesin.rentang_frame(sh)
+    for ts, m in aturan.switch:
+        for t, why in ((ts - 0.4, f'awal crossfade ke {m}'), (ts - 1 / mesin.FPS, f'akhir crossfade ke {m}'),
+                       (ts, f't_mulai_s mode {m}')):
+            fi = int(round(t * mesin.FPS))
+            if f0 <= fi <= f1:
+                out.append((fi, why))
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     CL.argumen_umum(ap)
@@ -138,20 +326,25 @@ def main():
     args = ap.parse_args()
     mesin, shots = CL.siapkan('CEK_REL', args)
     R = Rel(mesin)
+    A = AturanMode(mesin.plan, mesin.rail2)
     CL.kop('CEK_REL (S8 + K3(4) + B3-b(5))', mesin, shots,
            ['ambang: 0 frame strip aktif != event tampil; 0 entri prolog sesudah batas bab; 0 node salah simbol; '
-            '0 kilas_balik tanpa penanda; 0 pointer topik bertanggal',
-            'kontrak penanda kilas balik (bentuk visual TERTUNDA Skipper): elemen baris rel ke-5+ = "kilas_balik"'])
+            '0 kilas_balik tanpa penanda; 0 pointer topik bertanggal; v6.5 (6)-(10): mode per frame = aturan K12a, '
+            'kepala/daftar <=12, titik jalur = riwayat rel.aktif, crossfade selesai di t_mulai_s, teks <=116/128/136 px',
+            'kontrak penanda kilas balik: elemen baris rel ke-5+ = "kilas_balik"; teks = label fase dari tanggal entri '
+            '(PRE FALL / THE FALL / POST FALL, DIPUTUSKAN Skipper 2026-12-10 19:10 N1=A); slot (1158,593) + daftar sesudah tanggal (18:39)'])
     gagal, diperiksa = [], []
     contoh = None
+    contoh65 = None
+    contoh_kb = None
     for sh in shots:
-        sampel = mesin.sampel_shot(sh, CL.frame_tambahan(args) + sampel_tambahan(mesin, sh))
+        sampel = mesin.sampel_shot(sh, CL.frame_tambahan(args) + sampel_tambahan(mesin, sh) + sampel_switch(mesin, sh, A))
         if not sampel:
             gagal.append(f'{sh["id"]}: shot tanpa sampel')
             continue
         n_sh = 0
         for fi, why in sampel.items():
-            _, ctx = mesin.render(fi)
+            im_f, ctx = mesin.render(fi)
             diperiksa.append(fi)
             rel = [r for r in ctx.rek if r['jenis'] == 'rel']
             tampil = R.tampil(ctx)
@@ -159,7 +352,14 @@ def main():
                 print(f'== {sh["id"]} f{fi}: rel TIDAK digambar builder — tidak ada keadaan rel untuk diperiksa')
                 continue
             rows = rel[-1]['rows']
-            v = R.nilai(rows, tampil, sh.get('bab'))
+            st65 = getattr(mesin.B, 'RAIL_STATE', None)
+            v = R.nilai(rows, tampil, sh.get('bab'), stats=(st65 or {}).get('stats'))
+            v += nilai_v65(st65, fi / mesin.FPS, A, mesin.B.PROLOG_END)
+            v += cek_piksel_penanda_kb(im_f, st65)
+            if contoh65 is None and st65:
+                contoh65 = (dict(st65), fi)
+            if contoh_kb is None and ((st65 or {}).get('stats') or {}).get('penanda_kb'):
+                contoh_kb = (dict(st65['stats']), fi)
             if contoh is None and tampil[0] is not None:
                 contoh = (rows, tampil, sh.get('bab'), fi)
             aktif = rows[-1] if rows else ('', '')
@@ -188,6 +388,32 @@ def main():
                   f'{"GAGAL (benar): " + v[0] if neg else "LOLOS (SALAH: gerbang tidak menangkap)"}')
             if not neg:
                 gagal.append('uji negatif tidak tertangkap — gerbang rusak')
+        # uji negatif mode (v6.5): balik mode in<->out pada RAIL_STATE contoh -> harus melanggar (6)
+        if contoh65 is None:
+            print('  tidak ada RAIL_STATE v6.5 untuk uji negatif mode')
+            gagal.append('uji negatif mode tidak bisa jalan — builder bukan v6.5')
+        else:
+            st, fi = contoh65
+            palsu = dict(st, mode='out' if st['mode'] == 'in' else 'in')
+            v = [x for x in nilai_v65(palsu, fi / mesin.FPS, A, mesin.B.PROLOG_END) if x.startswith('(6)')]
+            neg_mode = bool(v)
+            print(f'  f{fi}: mode dibalik {st["mode"]} -> {palsu["mode"]} -> '
+                  f'{"GAGAL (benar): " + v[0] if neg_mode else "LOLOS (SALAH: gerbang tidak menangkap)"}')
+            if not neg_mode:
+                gagal.append('uji negatif mode tidak tertangkap — gerbang rusak')
+        # uji negatif penanda (N1 = A): teks penanda diganti label fase lain -> harus melanggar (4)
+        if contoh_kb is None:
+            print('  tidak ada frame dengan penanda kilas balik di rentang ini — uji negatif penanda dilewati')
+        else:
+            stats, fi = contoh_kb
+            p0 = dict(stats['penanda_kb'][0])
+            p0['teks'] = next(x for x in ('PRE FALL', 'THE FALL', 'POST FALL') if x != p0['teks'])
+            v = R.nilai_penanda(dict(stats, penanda_kb=[p0]))
+            neg_kb = bool(v)
+            print(f'  f{fi}: penanda "{p0["tanggal"]}" diganti "{p0["teks"]}" -> '
+                  f'{"GAGAL (benar): " + v[0] if neg_kb else "LOLOS (SALAH: gerbang tidak menangkap)"}')
+            if not neg_kb:
+                gagal.append('uji negatif penanda tidak tertangkap — gerbang rusak')
     print()
     print(f'diperiksa: {len(diperiksa)} frame sampel, {len(shots)} shot ({shots[0]["id"]}-{shots[-1]["id"]})')
     print(f'CEK_REL: {"GAGAL" if gagal else "LOLOS"} — {len(gagal)} pelanggaran; berlaku hanya untuk builder '

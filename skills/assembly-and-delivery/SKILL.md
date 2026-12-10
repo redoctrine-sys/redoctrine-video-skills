@@ -51,30 +51,21 @@ integrated, map-timeline §0 L1.)
 ## Map-timeline (World When) — target & layout terkunci
 
 Assembly for a map-timeline episode follows map-timeline §0 L1/L12/L13 and
-§4 (layout v6.4, peta v4), not the generic defaults above:
+§4 (format episode `format/v<version>.json`, peta v4), not the generic defaults above:
 
 - **Master: 1280×720, 16:9, 30 fps (diputuskan Skipper 2026-12-08), −16 LUFS integrated, subtitles burned in.**
-- **Layout v6.4:** timeline on the **RIGHT**, 224 px rail full height, active
-  event pinned to the bottom slot, future events NOT in the rail; CK pop-up
-  panel 830×467 (image left + info right 2:1); subtitle band 97 px,
-  edge-to-edge, cut off at the rail; date ticker top-left following the
-  active window; legend below the rail, dark background, saturated-color
-  symbols; Alegreya + Alegreya Sans.
-- **Subtitle map-timeline (diputuskan Opus 2026-12-08):** burn-in, maks 42 karakter/baris, 2 baris/cue, ≤20 karakter/detik, durasi cue 1,0–7 dtk, jeda antar-cue 2 frame; pecah di batas kalimat/klausa, nama tidak dipotong, baris bawah lebih panjang; timing cue dari kata_ts bila ada, bila tidak estimasi proporsional karakter dalam rentang suara baris. Panel masuk pada onset_s + offset_s − 0,20 dtk (crossfade 400 ms), ditahan min 6 dtk; panel↔rel↔ticker 0 frame.
+- **Frame layout:** from map-timeline §0 L13/§4 + the episode's `format/v<version>.json`; the event layer from `map-collage-events`. Numbers are not copied here.
+- **Subtitle map-timeline (diputuskan Opus 2026-12-08):** burn-in, maks 42 karakter/baris, 2 baris/cue, ≤20 karakter/detik, durasi cue 1,0–7 dtk, jeda antar-cue 2 frame; pecah di batas kalimat/klausa, nama tidak dipotong, baris bawah lebih panjang; timing cue dari kata_ts bila ada, bila tidak estimasi proporsional karakter dalam rentang suara baris. Panel masuk pada onset_s + offset_s − 0,20 dtk (crossfade 400 ms), ditahan menurut amandemen 7c (12 dtk bila event berikutnya ≥16 dtk lagi; selain itu min 6 dtk); panel↔rel↔ticker 0 frame.
 - **Full-screen is REVOKED** — event cards are pop-up panels over the map,
   never fullscreen. **Timeline-left is WRONG** for this format.
 - **Map v4:** base 3840×2160, olive watercolor wash + SR_50M relief, sea =
   uncolored paper, no piano-key frame, no globe edge line; polity borders
   do NOT appear on the base map (active polity + its direct neighbors only);
-  7 event regions in 7 different bold colors; M1/M2 hidden by default.
+  each event region in its own bold colour (8 in the 1204 pilot, incl. Southern Song); M1/M2 hidden by default.
 - Do not re-lay-out the frame: the rail, panel, subtitle band, ticker, and
   legend positions are locked.
-- **Who assembles.** Map-timeline frames are composited in one pass by the
-  project's PIL renderer (pilot reference: `proyek-pilot/peta/render_90s_v4.py`
-  + `build_audio_v4.py`): map + rail + panel + ticker + legend + burned-in
-  subtitle, then audio via 2-pass loudnorm. `scripts/concat.py` is only for
-  joining segment renders that share codec/size/fps/pix_fmt. `render-video`
-  is NOT used (its scripts are stubs). k9_tools/`render.py` is NOT used.
+- **Who assembles.** One-pass frame + audio render by the **episode builder** reading only the shot plan (pilot: `anim_3menit.py` in the map-collage working folder — NOT yet inside any skill; see redoctrine-video §11). It places each VO WAV at `t_mulai_s + jeda_pra_vo_dtk` and builds the SRT from the same times (map-timeline §4 S7 sync gate), then mixes and normalises (see next bullet). **Code status 2026-12-10:** the pilot builder writes the VO track only (`anim_3menit.py` `build_audio`/`mux`); its `loudness()` only MEASURES. Mixing and final loudnorm do not exist in code yet. `peta/render_90s_v4.py` + `build_audio_v4.py` are the OLD 90-second test renderer (timeline left, thumbnails) — never use them. `scripts/concat.py` only joins segment renders that share codec/size/fps/pix_fmt. `render-video` is NOT used (stub). k9_tools/`render.py` is NOT used.
+- **Final audio mix (map-timeline; owner = episode builder; tool NOT YET BUILT).** Inputs: the placed VO track (S7 sync), the music placements from `pencipta-bgm-sfx` §12 (7 tracks / 10 placements, bed 18–22 LU under VO, **no ducking**), and an SFX cue list `sfx_cues.json` that the builder WRITES from its own event timeline (one cue per slap, per 2 typed letters, marker stroke, camera move, rail step, peel; map-collage-events §6 levels; identical cues < 3 frames merged, A6), each cue pointing to a licensed file from the pencipta ledger (synthetic placeholders in `map-collage-events/scripts/sfx/` = FAIL for final). Room tone under the whole cut. Then one loudnorm pass `I=-16:TP=-1.5`, encode, re-measure with `ebur128=peak=true`. **Gate:** I = −16 ±0.5 LUFS, TP ≤ −1.0 dBTP (map-timeline §3.10); `sfx_cues.json` and the music placement list exist, with `shot_plan_sha256`; FAIL if the final file has VO only, or any placeholder SFX. Until this exists, a render is an ANIMATIC, not a v1.
 - **G-AUTO consequence.** The video-creator checks that need `project.json`
   (`qc_all --project`, `k9_tools coverage`, `qc_aset_ulang.py`) have no
   input on this path. Until an equivalent project file or rewritten checks

@@ -19,7 +19,7 @@ import re
 import sys
 
 WORD = re.compile(r"[^\W_]+(?:['’\-][^\W_]+)*", re.UNICODE)
-ID_RE = re.compile(r"^[SD]\d+$")
+ID_RE = re.compile(r"^[SDNV]\d{2,3}[a-z]?$")   # kontrak ID §10 butir 3 (rev. 2026-12-10: + N/V, sufiks sisipan)
 LOOK = re.compile(r"\(\?[<!=][^)]*\)")
 
 LINT = {
@@ -65,7 +65,7 @@ TANGGAL = r"\b(1[89]\d\d|20\d\d)\b|\b\d{1,2} (?:Januari|Februari|Maret|April|Mei
 
 
 # bocor-internal (perbaikan C1/A2, 2026-12-03): ID internal & istilah kerja tidak boleh tampil ke penonton.
-BOCOR_KODE = re.compile(r"\b(?:S|D|F|KF|SH|C)-?\d{1,3}\b|\bK[1-9]\b|\[T\]|\bTODO\b")
+BOCOR_KODE = re.compile(r"\b(?:S|D|N|V|F|KF|SH|C)-?\d{1,3}[a-z]?\b|\bK[1-9]\b|\[T\]|\bTODO\b")
 BOCOR_KATA = re.compile(r"\b(?:konflik terbuka|tabel konflik|perlakuan konflik|celah terbuka|celah riset|lembar fakta|rakitan|rekon)\b", re.I)  # frasa kerja, bukan kata umum "konflik"/"celah" (koreksi review Opus C1)
 VISUAL_PENANDA = re.compile(r"(?:kartu|label|teks layar|judul|keterangan|caption|lower-third)\b[^:\"“]*[:\"“]?(.*)$", re.I)
 
@@ -127,7 +127,7 @@ def parse(path):
             cols = None
             continue
         if in_clean:
-            m = re.match(r"^([SD]\d+)\s*\|\s*(.+)$", s)
+            m = re.match(r"^([SDNV]\d{2,3}[a-z]?)\s*\|\s*(.+)$", s)
             if m:
                 clean[m.group(1)] = m.group(2).strip()
             continue

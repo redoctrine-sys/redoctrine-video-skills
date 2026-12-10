@@ -273,8 +273,16 @@ def resolve_dyn(names, shot_id):
     # satu shot di manifest); kotak antar-label tetap dicek bersama (placed).
     ent = {}
     for nama in names:
-        sh = shot_id or _shot_with([nama])
-        ent[nama] = next(e for e in DYN_MANIFEST['entri'] if e['shot'] == sh and e['polity'] == nama)
+        # Jalur plan non-pilot (perbaikan tes 30 dtk 2026-12-10 butir 1): manifest episode lain
+        # boleh tidak memuat Venice/Pisa/Ghurid. Polity yang tidak ada di manifest dilewati
+        # (label itu tidak digambar — bukan dikarang); dulu StopIteration saat impor, sehingga
+        # adapter uji 30 dtk harus menyuntik entri Pisa/Ghurid palsu.
+        try:
+            sh = shot_id or _shot_with([nama])
+            ent[nama] = next(e for e in DYN_MANIFEST['entri'] if e['shot'] == sh and e['polity'] == nama)
+        except StopIteration:
+            continue
+    names = [n for n in names if n in ent]
     placed, out = [], {}
     for nama in sorted(names, key=lambda k: (ent[k]['x'], ent[k]['y'])):
         e = ent[nama]

@@ -21,7 +21,9 @@ def km(a, b):
     return 6371 * 2 * math.asin(math.sqrt(h))
 
 
-# ---------------------------------------------------------------- phase bar (rail header)
+# ---------------------------------------------------------------- phase bar (RIWAYAT v6.4/R3)
+# TIDAK dipakai rel v6.5 — sumber fase tunggal = rail2.FASE (nama, keterangan, tahun, batas,
+# lebar px, warna). SEG/phase_bar hanya untuk lembar riwayat rail_sheet_keluarga.py (rel 224 px).
 SEG = [('BEFORE', 1198.0, 1204.25, 16, 94), ('1204', 1204.25, 1205.0, 98, 140), ('AFTER', 1205.0, 1211.0, 144, 208)]
 
 
@@ -49,6 +51,10 @@ def phase_bar(c, t):
 # ---------------------------------------------------------------- family tag under the narration card
 def card_with_family(date, lines, fam, seed=3):
     card = title_card(date, lines, seed=seed)
+    # Yatim ('-', K13e) tidak punya nama keluarga: kartu TANPA strip keluarga (dulu strip abu
+    # kosong tanpa nama, uji 30 dtk V004 2026-12-10). Teks pengganti tidak dikarang (S9).
+    if fam not in ('*',) and not FAM.get(fam, ('', None))[0]:
+        return card
     f = font('sans_b', 11)
     if fam == '*':
         name = 'ALL SEVEN STORIES'

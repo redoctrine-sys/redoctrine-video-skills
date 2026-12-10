@@ -60,7 +60,7 @@ keputusan Opus 5–9 yang disetujui Skipper 2026-12-09.
   story-and-shots pemilik teks rel/panel; sinkron jangkar per baris dari onset
   suara terukur.
 - **Map v4 + layout v6.4 terkunci; fps 30;** warna = penjelas border, BUKAN
-  legenda; tokoh tanpa potret kontemporer tampil dari belakang/jauh/siluet;
+  legenda; tokoh BERNAMA tanpa potret kontemporer tampil dari belakang/jauh/siluet (dipersempit 2026-12-09 K1=A: figur anonim boleh berwajah dengan 3 syarat);
   generate TANPA API.
 
 ## 2026-12-09 — keputusan Opus 5–9 (disetujui Skipper)
@@ -72,10 +72,36 @@ keputusan Opus 5–9 yang disetujui Skipper 2026-12-09.
 - **#7 — transisi:** kilasan lokasi 0,6 dtk DITOLAK; panel geser + cincin
   denyut DISETUJUI; panel ditahan 12 dtk (jangkar 16 dtk) bila gap ≥16 dtk.
 - **#8 — teks panel:** kartu fakta ≤120 karakter, rel tanggal+nama 1 baris
-  (≤176 px), judul panel = label rel.
+  (≤176 px pada rel 224; v6.5: ≤116 px textlength), judul panel = label rel.
 - **#9.6 — artefak boleh berwajah** (potret Temujin 1278); aturan tanpa-wajah
   hanya untuk gambar AI.
 - **#10 — legenda 3 baris** (capital/city/battle); entri "Approx. border"
   DIHAPUS; kata "approximate" pindah ke label di peta.
 - **Panel artefak:** hanya bila narasi menyebut objek sebagai bukti;
   SH149–151, SH168–169, SH228–230 digabung; SH252 jadi AI still.
+
+## 2026-12-09 (sore–malam) dan 2026-12-10 — VO, wajah, format v6.5
+
+- **VO map-timeline:** Helio EN `speed` 92, `target_pace` 2,20 kata/dtk basis
+  teks_tts, pita ±5% (Skipper 2026-12-09). Terukur 2,241 (355 baris).
+- **K1=A:** larangan wajah gambar AI hanya untuk tokoh BERNAMA, termasuk profil
+  dan tiga perempat (Skipper 2026-12-09 20:31–20:32).
+- **Subtitle wajib, burn-in** (map-timeline L1).
+- **Label "AI generated":** 22 px, isi hitam (52,40,28), border putih
+  (252,246,232), stroke 1 px, kiri bawah di dalam potongan (Skipper 2026-12-10).
+- **Format v6.5:** rel 160 px; area peta 1120×623; Z1 0,989, batas 3,43;
+  marker panel (800,311); rel dua mode, ambang 4,0 dtk; slot aktif varian D;
+  kepala zoom in sans_b 14 dua baris: "PRE FALL · 1198–1204" / "THE FALL · 1204"
+  / "POST FALL · 1205–1210" + nama arc (Skipper 2026-12-10 18:39); masker
+  gradien DIHAPUS; penanda kilas balik = label fase dari tanggal entri itu
+  sendiri, "PRE FALL" / "THE FALL" / "POST FALL" (Skipper 2026-12-10 19:10,
+  N1 = A; menggantikan "PRE FALL" konstan 18:39, map-timeline §4); keterangan
+  bar zoom out memakai kosakata yang sama, bukan BEFORE/AFTER (N16, 19:10);
+  opasitas rel 80% (R6, 19:10).
+- **S7:** jeda napas pra-VO 1,2 dtk bila wash pertama telat; panel tidak
+  digeser; WAV ikut digeser (2026-12-09/10).
+- **K17:** tag mengikuti kata VO, `kata_ts` per kata, render final hanya
+  `asr`/`dengar` (Skipper 2026-12-10).
+- **Durasi:** boleh panjang asal penonton paham (kejelasan > durasi).
+- **Metode v2 + batas usaha:** target min $1.000/bln; 4 video/bln; maks 10 video
+  sebelum bukti monetisasi; G0 sebelum naskah/VO.

@@ -7,8 +7,8 @@ import math, random
 from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageChops
 
 W, H = 1280, 720
-MAP_W, MAP_H = 1056, 623          # v6.4 map area
-RAIL_X = 1056
+MAP_W, MAP_H = 1120, 623          # v6.5 map area (rel 160 px; v6.4: 1056)
+RAIL_X = 1120
 import paths
 F = paths.FONTS
 
@@ -35,7 +35,7 @@ def font(name, size, wght=None):
 
 
 # ---------------------------------------------------------------- camera
-ZOOM_MAX = 3.5          # v6.4 camera cap: above this the 4K base is upscaled and goes soft
+ZOOM_MAX = 3.43         # v6.5 camera cap = 3840/1120 (v6.4: 3.5): above this the 4K base is upscaled and goes soft
 
 
 class Camera:
@@ -211,9 +211,13 @@ def title_card(date, lines, seed=3, typed=None, width=380):
         x = 18 + d.textlength(last, font=f)
         d.rectangle([x + 2, y + li * lh + 6, x + 4, y + li * lh + 32], fill=TERRA)
     card = paper_piece(c, seed, edge=0, jag=2.0)
-    t = tag(date, seed + 1, size=14)
     out = Image.new('RGBA', (card.width, card.height + 6), (0, 0, 0, 0))
-    out.alpha_composite(card, (0, 6)); out.alpha_composite(t, (14, 0))
+    out.alpha_composite(card, (0, 6))
+    # Pointer topik tanpa tanggal (map-timeline §4 butir tanggal (5); perbaikan tes 30 dtk
+    # 2026-12-10 butir 4): date kosong -> TIDAK ada tag tanggal. Dulu tag terakota kosong
+    # tetap ditempel (kotak merah tanpa teks, frame QC V004 uji 30 dtk Opus).
+    if date:
+        out.alpha_composite(tag(date, seed + 1, size=14), (14, 0))
     return out
 
 

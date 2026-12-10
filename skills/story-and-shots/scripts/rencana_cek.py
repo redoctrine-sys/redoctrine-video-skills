@@ -15,9 +15,16 @@ tanpa-metode, metode-tak-sesuai-kelas, generate-salah-pengeksekusi — berlaku u
 Lint ini GERBANG, bukan penasihat: pelanggaran = GAGAL (exit 1), rencana tidak
 boleh turun ke footage-finder sebelum LOLOS. Jalankan dengan
 `python3 -I scripts/rencana_cek.py lint <berkas>`.
+
+Cek polity/mask map-timeline (aturan baru 2026-12-09, review Opus revisi Song
+v2): untuk rencana format "map-timeline", lint juga memeriksa daftar EVENTS /
+mask dari berkas peta produksi (render script + garis-v4/indeks.json) —
+wash-tanpa-mask, wash-tanpa-warna, k-tanpa-mask, dua-pihak-tanpa-k (pihak ber-wash), wash-yatim.
 """
 import argparse
 import json
+import os
+import re
 import sys
 
 JENIS_BEAT = ["LOKASI", "PERJALANAN", "DATA", "RANGKAIAN", "ADEGAN", "TOKOH", "DOKUMEN"]  # PERJALANAN (perbaikan C2/A1-A3-A4, 2026-12-03)
@@ -119,6 +126,713 @@ def langkah_shot(s):
         return None, "metode/pengeksekusi hilang"
     return [(m, p)], None
 
+
+def cek_polity_mask(plan_path, shots, salah, catatan):
+    """Cek polity/mask map-timeline (aturan baru 2026-12-09, review Opus revisi
+    Song v2; L16 + data-peta.md §2/§3/§5).
+
+    Sumber (berkas, bukan kamus tangan):
+    - daftar EVENTS + EVENT_COL: <plan_dir>/peta/render_peta_dunia_1204_v4.py
+    - slug polity ber-wash + tetangga: <plan_dir>/peta/garis-v4/indeks.json
+      (field "event" != null -> slug itu polity ber-wash)
+    - mask wash: <plan_dir>/peta/mask-<kunci>-v4.png (kunci EVENTS, huruf kecil)
+    - kotak label (periksa jumlah saja — berkasnya anonim, tanpa nama polity):
+      <plan_dir>/peta/label_boxes.json, <plan_dir>/../map-collage/img/label_boxes.json,
+      atau $MC_LABELS; bila tidak ditemukan, label tidak diperiksa di sini
+      (tetap digerbang cek_label_polity per polity).
+
+    Cek:
+    (1) wash-tanpa-mask / wash-tanpa-warna: tiap kunci EVENTS wajib punya
+        berkas mask + entri EVENT_COL.
+    (2) k-tanpa-mask: tiap kunci di mt.k tiap shot wajib polity ber-wash
+        (k untuk polity tanpa mask diabaikan mesin dan tidak boleh ditulis
+        di k — diagregasi per polity supaya keluaran tetap terbaca).
+    (3) dua-pihak-tanpa-k: event dengan event.polity_pihak berisi >1 polity
+        -> SEMUA pihak BER-WASH harus k=1 pada shot event itu (pihak tanpa
+        mask hanya di polity_aktif/border; revisi 2026-12-09).
+    (4) wash-yatim: tiap slug ber-wash wajib k=1 di >=1 shot.
+
+    Bila berkas peta tidak ditemukan (rencana map-timeline di luar produksi
+    1204), cek dilewati dengan catatan — bukan pelanggaran.
+    """
+    plan_dir = os.path.dirname(os.path.abspath(plan_path))
+    peta_dir = os.path.join(plan_dir, "peta")
+    render = os.path.join(peta_dir, "render_peta_dunia_1204_v4.py")
+    indeks_path = os.path.join(peta_dir, "garis-v4", "indeks.json")
+    if not os.path.isfile(render) or not os.path.isfile(indeks_path):
+        catatan.append(("-", "cek polity/mask dilewati: render script / garis-v4/indeks.json "
+                            f"tidak ditemukan di {peta_dir}"))
+        return
+    src = open(render, encoding="utf-8").read()
+    m = re.search(r"EVENTS = \[(.*?)\n\]", src, re.S)
+    events_keys = re.findall(r'\(\s*"([^"]+)"', m.group(1)) if m else []
+    m = re.search(r"EVENT_COL = \{(.*?)\n\}", src, re.S)
+    warna_keys = re.findall(r'"([^"]+)"\s*:', m.group(1)) if m else []
+    try:
+        polities = json.load(open(indeks_path, encoding="utf-8")).get("polities", {})
+    except (OSError, ValueError) as e:
+        catatan.append(("-", f"cek polity/mask dilewati: indeks.json tidak terbaca ({e})"))
+        return
+    wash_slugs = {slug for slug, v in polities.items() if isinstance(v, dict) and v.get("event")}
+    # (1) tiap kunci EVENTS: mask + warna harus ada.
+    for key in events_keys:
+        mask = os.path.join(peta_dir, "mask-" + key.lower().replace(" ", "-") + "-v4.png")
+        if not os.path.isfile(mask):
+            salah("-", "wash-tanpa-mask",
+                  f"polity SUBJEK event ber-wash {key!r} tidak punya mask {os.path.basename(mask)} "
+                  "— subjek event ber-wash wajib mask + warna + label, bila tidak ada = GAGAL")
+        if key not in warna_keys:
+            salah("-", "wash-tanpa-warna",
+                  f"polity SUBJEK event ber-wash {key!r} tidak punya warna di EVENT_COL render script")
+    # Label: hanya jumlah kotak (berkas anonim) — per polity digerbang cek_label_polity.
+    label_path = None
+    for cand in (os.path.join(peta_dir, "label_boxes.json"),
+                 os.path.join(plan_dir, "..", "map-collage", "img", "label_boxes.json"),
+                 os.environ.get("MC_LABELS", "")):
+        if cand and os.path.isfile(cand):
+            label_path = cand
+            break
+    if label_path:
+        try:
+            boxes = json.load(open(label_path, encoding="utf-8"))
+            if not isinstance(boxes, list) or len(boxes) < len(events_keys):
+                salah("-", "wash-tanpa-label",
+                      f"label_boxes.json di {label_path} hanya memuat "
+                      f"{len(boxes) if isinstance(boxes, list) else '?'} kotak untuk "
+                      f"{len(events_keys)} polity ber-wash — tiap wilayah berwarna wajib berlabel")
+        except (OSError, ValueError) as e:
+            catatan.append(("-", f"jumlah kotak label tidak terbaca ({label_path}: {e})"))
+    else:
+        catatan.append(("-", "jumlah kotak label tidak diperiksa: label_boxes.json tidak ditemukan "
+                            "(per polity tetap digerbang cek_label_polity)"))
+    # (2) k untuk polity tanpa mask — agregasi per polity.
+    tanpa_mask = {}
+    for s in shots:
+        if not isinstance(s, dict):
+            continue
+        k = (s.get("mt") or {}).get("k") or {}
+        if not isinstance(k, dict):
+            continue
+        for slug in k:
+            if slug not in wash_slugs:
+                tanpa_mask.setdefault(slug, []).append(s.get("id") or "-")
+    for slug, ids in sorted(tanpa_mask.items()):
+        contoh = ", ".join(ids[:5]) + ("…" if len(ids) > 5 else "")
+        salah(slug, "k-tanpa-mask",
+              f"k ditulis untuk polity tanpa mask wash ({len(ids)} shot: {contoh}) — "
+              "k untuk polity tanpa mask diabaikan mesin dan tidak boleh ditulis di k; "
+              "polity non-event hanya mendapat border + label dinamis (L16)")
+    # (3) event dua pihak -> semua pihak k=1.
+    for s in shots:
+        if not isinstance(s, dict):
+            continue
+        ev = s.get("event") or {}
+        pihak = ev.get("polity_pihak")
+        if not isinstance(pihak, list) or len(pihak) <= 1:
+            continue
+        k = (s.get("mt") or {}).get("k") or {}
+        # Revisi 2026-12-09 (Opus Berat 2): k hanya memuat polity ber-wash, jadi
+        # "semua pihak k=1" berlaku untuk pihak BER-WASH; pihak tanpa mask
+        # (mis. khmer-empire, ghurid-dynasty) tetap di polity_aktif/border saja.
+        kurang = [p for p in pihak if p in wash_slugs and k.get(p) != 1]
+        if kurang:
+            salah(s.get("id") or "-", "dua-pihak-tanpa-k",
+                  f"event dua pihak {ev.get('id')} (polity_pihak {pihak}): "
+                  f"{', '.join(kurang)} tidak k=1 pada shot event itu — "
+                  "aturan: event dua pihak -> semua pihak ber-wash k=1")
+    # (4) wash-yatim (Opus Berat 2, 2026-12-09): tiap slug ber-wash wajib k=1
+    # di >=1 shot; bila tidak, wash itu tak pernah menyala = klaim kosong.
+    k1 = set()
+    for s in shots:
+        if isinstance(s, dict):
+            kk = (s.get("mt") or {}).get("k") or {}
+            if isinstance(kk, dict):
+                k1.update(slug for slug, v in kk.items() if v == 1)
+    for slug in sorted(wash_slugs - k1):
+        salah(slug, "wash-yatim",
+              f"wash {slug!r} tidak pernah k=1 di shot mana pun (wash yatim) — "
+              "setiap polity ber-wash wajib k=1 di >=1 shot; daftarkan polity_pihak event-nya")
+
+
+# =====================================================================================
+# Gerbang animatic 3 menit (review animatic 3 menit 2026-12-09; dibangun Opus 2026-12-09)
+# Spesifikasi: map-timeline SKILL.md §2 (S9), §4 (K2, K3, S7, B3-b); map-collage-events
+# SKILL.md §4 (R6); nano-banana-artwork SKILL.md §Map-Timeline (S5/S6-a, R3).
+# Hanya untuk rencana format "map-timeline". Kode pelanggaran berawalan s9-/k2-/k3-/s7-/
+# b3b-/r6-/r3-/s56-. Field kontrak yang BELUM ADA di plan/ledger dilaporkan GAGAL
+# (bukan dilewati) — gerbang tidak lolos palsu.
+# =====================================================================================
+BULAN = {m: i for i, m in enumerate(["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep",
+                                     "oct", "nov", "dec"], 1)}
+BULAN.update({"agu": 8, "mei": 5, "okt": 10, "des": 12, "agt": 8})
+MUSIM = {"spring": (3, 5), "summer": (6, 8), "autumn": (9, 11), "fall": (9, 11), "winter": (12, 14)}
+WASH_PERTAMA_S7 = {"SH026": ["ayyubid-sultanate"], "SH042": ["angevin-empire"], "SH101": ["byzantine-empire"],
+                   "SH113": ["champa"], "SH179": ["khwarezmid-empire"], "SH186": ["sena-dynasty"],
+                   "SH281": ["great-jin", "southern-song"]}
+BAB_PROLOG = ("HOOK", "PROLOG")
+SIMBOL_TITIK = ("capital", "city", "battle")
+# R6 (vonis Opus 2026-12-09): heuristik WILAYAH_DIKENAL DIBUANG — marker tanpa
+# tipe eksplisit = GAGAL; wilayah wajib jenis "wilayah".
+QC_FIELD = ("qc_glif", "qc_wajah_bernama", "qc_anakronisme")
+R3_FIELD = ("jarak", "ruang", "waktu")
+# S9: field plan yang dilarang ditimpa builder (map-timeline §2 "Builder hanya membaca plan").
+FIELD_PLAN_S9 = ("kelas", "rute", "metode", "pengeksekusi", "asal", "teks", "label_ai", "kredit", "judul",
+                 "ticker", "tanggal")
+LITERAL_DIIZINKAN = {"AI generated"}   # teks label wajib L6 = ledger ai.label_layar
+
+
+def _tanggal_interval(teks, presisi=None):
+    """'8 Jan 1198' / 'Sep 1202' / 'Spring 1201' / '1204' / '1198–1199' -> ((y,m,d), (y,m,d)) inklusif;
+    presisi tahun/bulan/musim melebarkan interval ke satuan itu. None bila tak terbaca."""
+    if not isinstance(teks, str) or not teks.strip():
+        return None
+    t = teks.strip().lower().replace("c.", "").replace("ca.", "").strip()
+    rng = re.split(r"\s*[–\-]\s*", t)
+    if len(rng) == 2 and all(rng):
+        a, b = _tanggal_interval(rng[0]), _tanggal_interval(rng[1])
+        if a and not b and re.fullmatch(r"\d{1,2}", rng[1]):      # '12–13 Apr 1204' tidak dipakai di rel
+            return None
+        if a is None and b is not None and re.fullmatch(r"\d{1,2}", rng[0]):
+            return ((b[0][0], b[0][1], int(rng[0])), b[1])
+        if a and b:
+            return (a[0], b[1])
+        return None
+    m = re.fullmatch(r"(\d{1,2})\s+([a-z]{3})[a-z]*\.?\s+(\d{3,4})", t)
+    if m and m.group(2) in BULAN:
+        y, mo, d = int(m.group(3)), BULAN[m.group(2)], int(m.group(1))
+        iv = ((y, mo, d), (y, mo, d))
+    else:
+        m = re.fullmatch(r"([a-z]+)\s+(\d{3,4})", t)
+        if m and m.group(1)[:3] in BULAN and m.group(1) not in MUSIM:
+            y, mo = int(m.group(2)), BULAN[m.group(1)[:3]]
+            iv = ((y, mo, 1), (y, mo, 31))
+        elif m and m.group(1) in MUSIM:
+            y = int(m.group(2))
+            a, b = MUSIM[m.group(1)]
+            iv = ((y, a, 1), (y + (b > 12), (b - 1) % 12 + 1, 31))
+        elif re.fullmatch(r"\d{3,4}", t):
+            y = int(t)
+            iv = ((y, 1, 1), (y, 12, 31))
+        else:
+            return None
+    if presisi == "tahun":
+        iv = ((iv[0][0], 1, 1), (iv[1][0], 12, 31))
+    elif presisi == "bulan":
+        iv = ((iv[0][0], iv[0][1], 1), (iv[1][0], iv[1][1], 31))
+    return iv
+
+
+def _tabel_md(teks):
+    """[(header, [dict baris])] semua tabel Markdown di teks."""
+    hasil, lines, i = [], teks.splitlines(), 0
+    while i < len(lines):
+        if lines[i].strip().startswith("|") and i + 1 < len(lines) and re.match(r"^\s*\|[\s\-:|]+\|\s*$", lines[i + 1]):
+            hdr = [c.strip() for c in lines[i].strip().strip("|").split("|")]
+            rows, j = [], i + 2
+            while j < len(lines) and lines[j].strip().startswith("|"):
+                cells = [c.strip() for c in lines[j].strip().strip("|").split("|")]
+                rows.append(dict(zip(hdr, cells)))
+                j += 1
+            hasil.append((hdr, rows))
+            i = j
+        else:
+            i += 1
+    return hasil
+
+
+def baca_ledger(plan_dir, ledger_paths=None):
+    """{berkas still (pnl-001.png): {kolom: nilai, '_ai': bool|None, '_ledger': path}} dibaca APA ADANYA.
+    ai_generated: kolom per baris bila ada; bila tidak, metadata '`ai_generated: true`' di bagian
+    'Metadata per still' berlaku untuk baris tabel ledger itu."""
+    import glob
+    paths = ledger_paths or sorted(glob.glob(os.path.join(plan_dir, "still", "ledger-still*.md")))
+    out = {}
+    for path in paths:
+        try:
+            teks = open(path, encoding="utf-8").read()
+        except OSError:
+            continue
+        glob_ai = True if (re.search(r"ai_generated:\s*true", teks) and "Metadata per still" in teks) else None
+        for hdr, rows in _tabel_md(teks):
+            kol_file = next((h for h in hdr if h.lower() in ("file", "berkas")), None)
+            if not kol_file:
+                continue
+            for r in rows:
+                f = os.path.basename(r.get(kol_file, "").strip().strip("`"))
+                if not f:
+                    continue
+                d = {k.strip().lower(): v.strip() for k, v in r.items()}
+                v = d.get("ai_generated")
+                d["_ai"] = (v.lower() == "true") if v else glob_ai
+                d["_ledger"] = path
+                out[f] = d
+    return out, paths
+
+
+def _berkas_still(aset):
+    """'pnl_001' -> 'pnl-001.png'."""
+    if not isinstance(aset, str) or not aset:
+        return None
+    return aset.replace("_", "-") + ("" if aset.endswith(".png") else ".png")
+
+
+def _builder_default(plan_dir):
+    import glob
+    env = os.environ.get("MC_BUILDER", "")
+    if env:
+        return [p for p in env.split(",") if p]
+    out = []
+    for p in sorted(glob.glob(os.path.join(plan_dir, "..", "map-collage", "*.py"))):
+        try:
+            if "shot_plan.json" in open(p, encoding="utf-8").read():
+                out.append(os.path.normpath(p))
+        except OSError:
+            pass
+    return out
+
+
+def cek_builder_s9(path):
+    """[(baris, jenis, isi)] penimpaan field plan / teks layar literal di builder; + kandidat tinjau mata."""
+    gagal, kandidat = [], []
+    try:
+        src = open(path, encoding="utf-8").read().splitlines()
+    except OSError as e:
+        return [(0, "tak-terbaca", str(e))], []
+    pola_timpa = re.compile(r"\[\s*['\"](" + "|".join(FIELD_PLAN_S9) + r")['\"]\s*\]\s*=(?!=)")
+    pola_teks = re.compile(r"\.text\(|\bcredit\b|\bkredit\b|\btag\(|\blabel\b|\bteks\b|\bjudul\b|\bticker\b")
+    pola_lit = re.compile(r"(?<![A-Za-z_])(['\"])((?:(?!\1).)*?[A-Za-z]{2,}(?:(?!\1).)*?)\1")
+    dalam_doc = False
+    for i, ln in enumerate(src, 1):
+        st = ln.strip()
+        # docstring: dilewati (bukan teks layar); baris pembuka/penutup triple-quote juga
+        if dalam_doc or st.startswith(('"""', "'''")):
+            tq = st.count('"""') + st.count("'''")
+            if dalam_doc:
+                dalam_doc = tq % 2 == 0
+            else:
+                dalam_doc = tq % 2 == 1
+            if re.search(r"plan\s+tidak\s+diubah", ln, re.I):
+                gagal.append((i, "komentar-'Plan TIDAK diubah'", st))
+            continue
+        kode = ln.split("#", 1)[0] if not ln.lstrip().startswith(("'", '"')) else ln
+        if pola_timpa.search(kode):
+            gagal.append((i, "penimpaan-field-plan", ln.strip()))
+        if re.search(r"plan\s+tidak\s+diubah", ln, re.I):
+            gagal.append((i, "komentar-'Plan TIDAK diubah'", ln.strip()))
+        if pola_teks.search(kode):
+            for m in pola_lit.finditer(kode):
+                s = m.group(2)
+                kata = s.split()
+                if s in LITERAL_DIIZINKAN or "{" in s or "%" in s or s.startswith(("sans", "serif")):
+                    continue
+                if (len(kata) >= 3 and re.search(r"[a-z]", s)) or \
+                        (s.upper() == s and len(kata) >= 2 and re.search(r"[A-Z]{2}", s)):
+                    gagal.append((i, "teks-layar-literal", f"{s!r} — {ln.strip()[:100]}"))
+        # kandidat tinjau mata: literal HURUF BESAR di baris mana pun (mis. peta teks tag lokasi)
+        for m in pola_lit.finditer(kode):
+            s = m.group(2)
+            if s.upper() == s and re.search(r"[A-ZÀ-Ý]{3}", s) and not pola_teks.search(kode) \
+                    and "_" not in s and s not in ("RGB", "RGBA", "CMYK"):
+                kandidat.append((i, s))
+    return gagal, kandidat
+
+
+PANEL_MIN_S = 6.0      # Opus keputusan 1–4 (c) "Panel ditahan … minimal 6 detik" (keputusan-terkunci)
+
+
+def cek_panel_min6(shots):
+    """Butir 6b perbaikan tes 30 dtk (2026-12-10; map-timeline §4 "Panel ditahan min 6 dtk").
+    Panel yang tampil terpisah (bukan gabung, tampil_dtk > 0) diurutkan menurut masuk_s_aktual;
+    selang masuk -> masuk panel BERIKUTNYA (crossfade 400 ms TIDAK dihitung) wajib >= 6,0 dtk.
+    Jalan keluar yang sah ada di plan, bukan di builder: panel berikutnya MENUNGGU (masuk_s_aktual =
+    masuk_s_aktual sebelumnya + 6,0; tunggu_dtk dicatat) atau DIGABUNG (tampil_dtk 0) bila menunggu
+    melewati akhir narasinya sendiri — sama dengan build_shot_plan (Keputusan 4). Panel terakhir
+    plan/rentang tidak diukur (tidak ada panel berikutnya). Kembalikan [(sid, kode, detail)]."""
+    out, panel = [], []
+    for s in shots:
+        if not isinstance(s, dict):
+            continue
+        p = ((s.get("event") or {}).get("panel") or {})
+        if not p:
+            continue
+        m = p.get("masuk_s_aktual", p.get("masuk_s"))
+        if not isinstance(m, (int, float)):
+            continue
+        if str(p.get("sinkron_keputusan", "")).startswith("gabung") or p.get("tampil_dtk") == 0:
+            continue
+        panel.append((m, s.get("id") or "-", (s.get("event") or {}).get("id")))
+    panel.sort()
+    for (m0, sid, ev), (m1, sid1, ev1) in zip(panel, panel[1:]):
+        if m1 - m0 < PANEL_MIN_S - 1e-6:
+            out.append((sid, "panel-min6",
+                        f"panel {ev} tampil {m1 - m0:.3f} dtk (masuk {m0:.3f} -> panel {ev1} {sid1} masuk {m1:.3f}) "
+                        f"< {PANEL_MIN_S} — panel {ev1} wajib MENUNGGU sampai {m0 + PANEL_MIN_S:.3f} atau DIGABUNG "
+                        f"(Keputusan 4); crossfade 400 ms tidak dihitung"))
+    return out
+
+
+def cek_gerbang_animatic(plan_path, plan, shots, salah, catatan, rentang=None, builders=None, ledger=None):
+    """S9, K2, K3, S7, B3-b, R6, R3, S5/S6-a (lihat docstring modul / laporan gerbang 2026-12-09).
+    rentang = set id shot yang dilaporkan (None = semua); konteks (mis. maks tanggal K3) tetap seluruh plan."""
+    plan_dir = os.path.dirname(os.path.abspath(plan_path))
+    sh = [s for s in shots if isinstance(s, dict)]
+    dalam = (lambda sid: True) if rentang is None else (lambda sid: sid in rentang)
+    ev_first, ev_shot = {}, {}
+    for s in sh:
+        e = s.get("event")
+        if isinstance(e, dict) and e.get("id") and e["id"] not in ev_first:
+            ev_first[e["id"]] = e
+            ev_shot[e["id"]] = s
+    hit = {}
+
+    def g(sid, kode, detail):
+        hit[kode.split("-")[0]] = hit.get(kode.split("-")[0], 0) + 1
+        salah(sid, kode, detail)
+
+    def lokasi(s):
+        mk = ((s.get("mt") or {}).get("marker") or [])
+        return mk[0].get("lokasi") if mk and isinstance(mk[0], dict) else None
+
+    # ---------- ledger + berkas still
+    led, led_paths = baca_ledger(plan_dir, ledger)
+    still_dir = os.path.join(plan_dir, "still")
+    catatan.append(("-", f"[gerbang-animatic] ledger dibaca apa adanya: {', '.join(led_paths) or '(tidak ada)'} "
+                         f"({len(led)} baris still)"))
+
+    def bukti_generate(f):
+        import glob
+        stem = f[:-4] if f.endswith(".png") else f
+        return sorted(glob.glob(os.path.join(still_dir, f"media-generation-{stem}-*.json")))
+
+    # ---------- S9 (map-timeline §2)
+    for eid, e in ev_first.items():
+        s = ev_shot[eid]
+        sid = s.get("id") or "-"
+        if not dalam(sid):
+            continue
+        p = e.get("panel") or {}
+        f = _berkas_still(p.get("aset"))
+        L = led.get(f) if f else None
+        if L is not None and L.get("_ai"):
+            if p.get("label_ai") is not True:
+                g(sid, "s9-label-ai", f"aset {f} di ledger ai_generated: true, tetapi event.panel.label_ai = "
+                                      f"{p.get('label_ai')!r} (wajib true)")
+            if p.get("asal") == "artefak-data":
+                g(sid, "s9-asal", f"aset {f} di ledger ai_generated: true, tetapi event.panel.asal = 'artefak-data'")
+        if s.get("kelas") == "ARTEFAK-DATA" and f:
+            if L is not None and L.get("_ai"):
+                g(sid, "s9-artefak-generate", f"kelas ARTEFAK-DATA tetapi aset {f} di ledger ai_generated: true")
+            bg = bukti_generate(f)
+            if bg and os.path.exists(os.path.join(still_dir, f)):
+                g(sid, "s9-artefak-generate",
+                  f"kelas ARTEFAK-DATA tetapi aset {f} ada di still/ dengan rekam generate "
+                  f"({os.path.basename(bg[0])}); ledger: "
+                  f"{'tanpa baris' if L is None else 'ai_generated ' + str(L.get('_ai'))} — aset ini generate; nilai shot "
+                  "generate: kelas ILUSTRASI-GENERATE, rute generate, metode GEMINI-GENERATE, pengeksekusi "
+                  "kowalski-browser, event.panel.asal ai-ala-delacroix, event.panel.label_ai true (map-timeline §2)")
+    bl = builders if builders is not None else _builder_default(plan_dir)
+    catatan.append(("-", f"[s9] builder dipindai: {', '.join(bl) or '(tidak ada — set --builder / MC_BUILDER)'}"))
+    for b in bl:
+        gb, kand = cek_builder_s9(b)
+        for i, jenis, isi in gb:
+            g(f"{os.path.basename(b)}:{i}", f"s9-builder-{jenis}", f"builder dilarang menimpa plan / memuat teks layar "
+                                                                 f"literal (map-timeline §2): {isi}")
+        if kand:
+            catatan.append((os.path.basename(b), "[s9-tinjau-mata] literal huruf besar (kandidat teks tag di builder, "
+                                                 "tinjau mata): " + ", ".join(f"{i}:{s!r}" for i, s in kand[:20])
+                            + ("…" if len(kand) > 20 else "")))
+
+    # ---------- urutan rel (event + tag_tanpa_vo) dalam urutan tayang
+    urut = {s.get("id"): i for i, s in enumerate(sh)}
+    rel = []      # (pos, id, tanggal, teks, tempat, pendamping_dari, kilas_balik, presisi, bab, sid)
+    for eid, e in ev_first.items():
+        s = ev_shot[eid]
+        r = e.get("rel")
+        if isinstance(r, dict):
+            rel.append((urut[s.get("id")], eid, r.get("tanggal"), r.get("teks"), lokasi(s), e.get("pendamping_dari"),
+                        bool(r.get("kilas_balik")), e.get("tanggal_presisi"), s.get("bab") or "", s.get("id"),
+                        bool(r.get("lompat_maju"))))
+    for t in plan.get("tag_tanpa_vo") or []:
+        if isinstance(t, dict) and isinstance(t.get("rel"), dict) and t.get("host_shot") in urut:
+            hs = sh[urut[t["host_shot"]]]
+            tp = t.get("tag_peta") or {}
+            rel.append((urut[t["host_shot"]] + 0.5, t.get("id"), t["rel"].get("tanggal"), t["rel"].get("teks"),
+                        tp.get("lokasi") or tp.get("polity"), None, bool(t["rel"].get("kilas_balik")), None,
+                        hs.get("bab") or "", t["host_shot"], False))
+    rel.sort(key=lambda x: x[0])
+
+    # ---------- K2 (kartu pendamping)
+    for a, b in zip(rel, rel[1:]):
+        if a[2] == b[2] and a[4] == b[4] and a[2] and not a[5] and not b[5] and dalam(b[9]):
+            g(b[9], "k2-entri-ganda", f"entri rel {a[1]} dan {b[1]} berturut-turut bertanggal + bertempat sama "
+                                      f"(\"{b[2]}\", {b[4]}) tanpa salah satunya kartu pendamping — tulis event.rel: null "
+                                      "+ event.pendamping_dari: <induk> (K2=B)")
+    for eid, e in ev_first.items():
+        pd = e.get("pendamping_dari")
+        sid = ev_shot[eid].get("id") or "-"
+        if not pd or not dalam(sid):
+            continue
+        ind = ev_first.get(pd)
+        if ind is None:
+            g(sid, "k2-induk-tak-ada", f"{eid}.pendamping_dari = {pd!r} menunjuk event yang tidak ada")
+        elif not isinstance(ind.get("rel"), dict):
+            g(sid, "k2-induk-tak-berrel", f"{eid}.pendamping_dari = {pd} menunjuk event tanpa entri rel")
+        if e.get("rel") is not None:
+            g(sid, "k2-pendamping-berrel", f"kartu pendamping {eid} wajib event.rel: null (sekarang {e.get('rel')!r})")
+        if ind is not None and e.get("ticker") != ind.get("ticker"):
+            g(sid, "k2-ticker", f"kartu pendamping {eid} ticker {e.get('ticker')!r} != ticker induk {pd} {ind.get('ticker')!r}")
+
+    # ---------- K3 (kilas balik + lompat-maju; vonis Opus 2026-12-09)
+    # "Tanggal terbesar" per SEKSI (bab utuh) + satu pembanding lintas seksi
+    # untuk entri pertama tiap seksi. Lompat-maju (awal interval > akhir
+    # rentang_bab[Bagian]) tidak menaikkan maks, bukan pembanding, dan tidak
+    # boleh bertanda kilas balik. tag_tanpa_vo TIDAK dihitung (rail hanya
+    # menampilkan mt.rel.tampil = id event); pointer prolog bertanggal ""
+    # dilewati (bukan GAGAL).
+    rentang_bab = plan.get("rentang_bab") or {}
+    def _tgl(s):
+        y, m, d = (int(v) for v in str(s).split("-"))
+        return (y, m, d)
+    rentang = {}
+    for _b, (_a, _z) in rentang_bab.items():
+        try:
+            rentang[_b] = (_tgl(_a), _tgl(_z))
+        except (ValueError, AttributeError):
+            g("-", "k3-rentang-bab", f"plan.rentang_bab[{_b!r}] tidak terbaca: {_a!r}–{_z!r}")
+    if not rentang:
+        g("-", "k3-rentang-bab", "plan.rentang_bab tidak ada — kilas balik/lompat-maju tidak bisa diputuskan (K3)")
+    else:
+        def bab_besar_k3(b):
+            b = (b or "").upper()
+            return b if b in BAB_PROLOG or "." not in b else b.split(".")[0]
+        m_seksi, p_bagian = {}, {}
+        for x in rel:
+            _, eid, tgl, teks, _, _, kb, pres, bab, sid, lm = x
+            if eid.startswith("tg_"):
+                continue  # tag_tanpa_vo bukan entri rel
+            if not tgl:
+                continue  # pointer prolog tanpa tanggal (B3 (5))
+            iv = _tanggal_interval(tgl, pres)
+            bb = bab_besar_k3(bab)
+            if iv is None:
+                if dalam(sid):
+                    g(sid, "k3-tanggal-tak-terbaca", f"rel.tanggal {tgl!r} ({eid}) tidak terbaca — kilas balik tidak bisa diputuskan")
+                continue
+            lm_harus = bb in rentang and iv[0] > rentang[bb][1]
+            if dalam(sid):
+                if lm_harus and not lm:
+                    g(sid, "k3-lompat-maju-tanpa-tanda",
+                      f"{eid} \"{tgl} · {teks}\" melompat ke luar rentang bab {bb} "
+                      f"({rentang_bab[bb][0]}–{rentang_bab[bb][1]}) — wajib event.rel.lompat_maju: true (K3)")
+                elif lm and not lm_harus:
+                    g(sid, "k3-lompat-maju-palsu",
+                      f"{eid} \"{tgl} · {teks}\" bertanda lompat_maju tetapi awal interval tidak melewati akhir rentang bab {bb}")
+                if lm_harus and kb:
+                    g(sid, "k3-lompat-maju-berkilas-balik",
+                      f"{eid} lompat-maju tidak boleh sekaligus bertanda kilas_balik (K3)")
+            if lm_harus:
+                continue
+            if bab not in m_seksi:
+                p = p_bagian.get(bb)
+                harus = p is not None and iv[1] < p[0]
+                if dalam(sid):
+                    if harus and not kb:
+                        g(sid, "k3-kilas-balik-tanpa-tanda",
+                          f"{eid} \"{tgl} · {teks}\" lebih awal dari \"{p[2]}\" ({p[1]}) yang sudah tampil di rel bab {bb} — "
+                          "wajib event.rel.kilas_balik: true (K3)")
+                    elif kb and not harus:
+                        g(sid, "k3-kilas-balik-palsu",
+                          f"{eid} \"{tgl} · {teks}\" bertanda kilas_balik tetapi tidak lebih awal dari tanggal terbesar rel seksi {bab}")
+                m_seksi[bab] = iv[0]
+            else:
+                harus = iv[1] < m_seksi[bab]
+                if dalam(sid):
+                    if harus and not kb:
+                        g(sid, "k3-kilas-balik-tanpa-tanda",
+                          f"{eid} \"{tgl} · {teks}\" lebih awal dari tanggal terbesar seksi {bab} — "
+                          "wajib event.rel.kilas_balik: true (K3)")
+                    elif kb and not harus:
+                        g(sid, "k3-kilas-balik-palsu",
+                          f"{eid} \"{tgl} · {teks}\" bertanda kilas_balik tetapi tidak lebih awal dari tanggal terbesar seksi {bab}")
+                if iv[0] > m_seksi[bab]:
+                    m_seksi[bab] = iv[0]
+            p_bagian[bb] = (iv[0], eid, tgl)
+
+    # ---------- S7 (wash pertama)
+    pertama = {}
+    for s in sh:
+        for slug, v in ((s.get("mt") or {}).get("k") or {}).items():
+            if v == 1 and slug not in pertama:
+                pertama[slug] = s.get("id")
+    data7 = {}
+    for slug, sid in pertama.items():
+        data7.setdefault(sid, []).append(slug)
+    if {k: sorted(v) for k, v in data7.items()} != {k: sorted(v) for k, v in WASH_PERTAMA_S7.items()}:
+        g("-", "s7-daftar", f"shot wash pertama di plan {dict(sorted(data7.items()))} != daftar skill S7 "
+                            f"{WASH_PERTAMA_S7} — perbarui skill atau plan")
+    for sid in WASH_PERTAMA_S7:
+        if sid not in urut or not dalam(sid):
+            continue
+        s = sh[urut[sid]]
+        mt = s.get("mt") or {}
+        w = mt.get("wash") if isinstance(mt.get("wash"), dict) else {}
+        mulai = w.get("mulai_s", mt.get("wash_mulai_s"))
+        dur = w.get("durasi_dtk", mt.get("durasi_wash_dtk"))
+        p = ((s.get("event") or {}).get("panel") or {})
+        masuk, aktual = p.get("masuk_s"), p.get("masuk_s_aktual")
+        diag = (f"t_mulai_s={s.get('t_mulai_s')}, panel masuk_s={masuk}, masuk_s_aktual={aktual}"
+                + (f" (jarak potong->panel {aktual - s['t_mulai_s']:+.3f} dtk)"
+                   if isinstance(aktual, (int, float)) and isinstance(s.get("t_mulai_s"), (int, float)) else ""))
+        if not isinstance(mulai, (int, float)) or not isinstance(dur, (int, float)):
+            g(sid, "s7-field-wash-hilang", f"wash pertama tanpa mt.wash.mulai_s / mt.wash.durasi_dtk di plan — "
+                                           f"S7 tidak bisa dibuktikan; {diag}")
+            continue
+        if not isinstance(aktual, (int, float)) or not isinstance(masuk, (int, float)):
+            g(sid, "s7-panel", f"shot wash pertama tanpa event.panel.masuk_s/_aktual; {diag}")
+            continue
+        if not 0.8 <= dur <= 1.0:
+            g(sid, "s7-durasi", f"durasi wash {dur} dtk di luar 0,8–1,0 dtk")
+        if mulai + dur > aktual + 1e-6:
+            g(sid, "s7-wash-telat", f"wash_mulai {mulai} + durasi {dur} = {mulai + dur:.3f} > masuk_s_aktual {aktual}")
+        if aktual - masuk > 0.4 + 1e-6:
+            g(sid, "s7-geser", f"masuk_s_aktual − masuk_s = {aktual - masuk:.3f} dtk > 0,4")
+
+    # ---------- butir 6b (2026-12-10): panel tampil min 6 dtk
+    for sid, kode, det in cek_panel_min6(sh):
+        if dalam(sid):
+            g(sid, kode, det)
+
+    # ---------- B3-b (tanggal di layar)
+    dir_tgl = {}
+    dpath = os.path.join(plan_dir, "direktori-event.md")
+    try:
+        for ln in open(dpath, encoding="utf-8"):
+            m = re.match(r"^\|\s*(\d+)\s*\|\s*([^|]+?)\s*\|", ln)
+            if m:
+                dir_tgl.setdefault(int(m.group(1)), m.group(2))
+    except OSError:
+        catatan.append(("-", f"[b3b] direktori-event.md tidak terbaca di {dpath} — butir (4) tidak bisa dicek"))
+    for eid, e in ev_first.items():
+        s = ev_shot[eid]
+        sid = s.get("id") or "-"
+        if not dalam(sid):
+            continue
+        ts = str(e.get("tanggal_sumber") or "")
+        r = e.get("rel") if isinstance(e.get("rel"), dict) else {}
+        if ts.startswith("jangkar-") and (e.get("ticker") or r.get("tanggal")):
+            g(sid, "b3b-jangkar", f"{eid} tanggal_sumber {ts!r} (tanggal pinjaman) dipakai ticker {e.get('ticker')!r} / "
+                                  f"rel {r.get('tanggal')!r} — wajib menunjuk entri direktori/lembar fakta (B3 (1))")
+        if e.get("tanggal_presisi") == "hari":
+            m = re.match(r"direktori#(\d+)", ts)
+            if not m:
+                g(sid, "b3b-hari-tanpa-entri", f"{eid} presisi 'hari' tetapi tanggal_sumber {ts!r} bukan entri "
+                                               "direktori/lembar fakta — hari tidak bisa dibuktikan (B3 (4))")
+            elif dir_tgl:
+                dt = dir_tgl.get(int(m.group(1)))
+                if dt is None:
+                    g(sid, "b3b-hari-tanpa-entri", f"{eid} {ts} tidak ditemukan di direktori-event.md")
+                elif not re.match(r"^\s*\d{1,2}(\s*[–\-]\s*\d{1,2})?\s+\w", dt):
+                    g(sid, "b3b-hari-tanpa-hari", f"{eid} presisi 'hari' tetapi direktori #{m.group(1)} hanya mencatat "
+                                                  f"\"{dt}\" (tanpa hari) — B3 (4)")
+        if (s.get("bab") or "").upper() in BAB_PROLOG and e.get("direktori") in (None, "") and \
+                (e.get("ticker") or r.get("tanggal")):
+            g(sid, "b3b-pointer-prolog-bertanggal",
+              f"{eid} pointer topik prolog (tanpa entri direktori) bertanggal: ticker {e.get('ticker')!r}, "
+              f"rel {r.get('tanggal')!r} — wajib kosong (B3 (5))")
+    for s in sh:
+        sid = s.get("id") or "-"
+        mt = s.get("mt") or {}
+        if (s.get("bab") or "").upper() not in BAB_PROLOG or s.get("event") or not dalam(sid):
+            continue
+        akt = (mt.get("rel") or {}).get("aktif")
+        if mt.get("ticker") and akt in ev_first and ev_first[akt].get("direktori") in (None, ""):
+            g(sid, "b3b-pointer-prolog-bertanggal",
+              f"ticker {mt.get('ticker')!r} menampilkan tanggal untuk pointer topik prolog {akt} — B3 (5)")
+
+    # ---------- R6 (pointer wilayah: tipe + jenis wajib eksplisit)
+    # Heuristik WILAYAH_DIKENAL DIBUANG (vonis Opus 2026-12-09): marker tanpa
+    # tipe = GAGAL; wilayah wajib jenis "wilayah", titik wajib jenis
+    # capital/city/battle. Cek marker DAN marker_lampau (tipe saja di lampau).
+    for s in sh:
+        sid = s.get("id") or "-"
+        if not dalam(sid):
+            continue
+        for i, mk in enumerate((s.get("mt") or {}).get("marker") or []):
+            if not isinstance(mk, dict):
+                continue
+            tipe = mk.get("tipe")
+            lok = str(mk.get("lokasi") or "")
+            if tipe not in ("titik", "wilayah"):
+                g(sid, "r6-tipe-hilang", f"mt.marker[{i}] {lok!r} tanpa mt.marker.tipe ('titik'/'wilayah') — tulis tipe (R6)")
+            elif tipe == "wilayah" and mk.get("jenis") != "wilayah":
+                g(sid, "r6-wilayah-jenis", f"mt.marker[{i}] {lok!r} pointer WILAYAH memakai jenis {mk.get('jenis')!r} — wajib jenis 'wilayah' (R6)")
+            elif tipe == "titik" and mk.get("jenis") not in SIMBOL_TITIK:
+                g(sid, "r6-titik-jenis", f"mt.marker[{i}] {lok!r} pointer TITIK memakai jenis {mk.get('jenis')!r} — wajib capital/city/battle (R6)")
+        for i, mk in enumerate((s.get("mt") or {}).get("marker_lampau") or []):
+            if not isinstance(mk, dict):
+                continue
+            tipe = mk.get("tipe")
+            lok = str(mk.get("lokasi") or "")
+            if tipe not in ("titik", "wilayah"):
+                g(sid, "r6-tipe-hilang", f"mt.marker_lampau[{i}] {lok!r} tanpa tipe ('titik'/'wilayah') — tulis tipe (R6)")
+
+    # ---------- urutan still yang dirujuk plan
+    stills = []   # (sid, berkas, tempat)
+    for eid, e in ev_first.items():
+        s = ev_shot[eid]
+        f = _berkas_still((e.get("panel") or {}).get("aset"))
+        if f and (f in led or os.path.exists(os.path.join(still_dir, f))):
+            stills.append((s.get("id"), f, lokasi(s), urut[s.get("id")]))
+    stills.sort(key=lambda x: x[3])
+    belum = sum(1 for eid, e in ev_first.items() if _berkas_still((e.get("panel") or {}).get("aset"))
+                and dalam(ev_shot[eid].get("id")) and not any(x[1] == _berkas_still(e["panel"]["aset"]) for x in stills))
+    if belum:
+        catatan.append(("-", f"[s56/r3] {belum} aset panel di rentang belum punya still (tidak ada di ledger maupun still/) — "
+                             "tidak diperiksa sampai still dibuat"))
+
+    # ---------- S5/S6-a (QC ledger)
+    for sid, f, _, _ in stills:
+        if not dalam(sid):
+            continue
+        L = led.get(f)
+        if L is None:
+            g(sid, "s56-tanpa-baris-ledger", f"still {f} ada di still/ dan dirujuk plan, tetapi tidak punya baris ledger")
+            continue
+        hilang = [k for k in QC_FIELD if not L.get(k)]
+        if hilang:
+            g(sid, "s56-field-qc-hilang", f"still {f}: field ledger {', '.join(hilang)} belum ada (wajib LOLOS|GAGAL; "
+                                          "qc_wajah_bernama boleh tidak-ada)")
+        for k in QC_FIELD:
+            v = (L.get(k) or "").strip().upper()
+            if not v:
+                continue
+            sah = ("LOLOS", "GAGAL", "TIDAK-ADA") if k == "qc_wajah_bernama" else ("LOLOS", "GAGAL")
+            if v.split()[0] not in sah:
+                g(sid, "s56-nilai-qc", f"still {f}: {k} = {L.get(k)!r} bukan {'|'.join(sah)}")
+            elif v.startswith("GAGAL"):
+                g(sid, "s56-qc-gagal", f"still {f}: {k} = {L.get(k)!r}")
+
+    # ---------- R3 (variasi berurutan)
+    for a, b in zip(stills, stills[1:]):
+        if not dalam(b[0]) or a[2] != b[2] or not a[2]:
+            continue
+        La, Lb = led.get(a[1]) or {}, led.get(b[1]) or {}
+        ta = tuple((La.get(k) or "").strip().lower() for k in R3_FIELD)
+        tb = tuple((Lb.get(k) or "").strip().lower() for k in R3_FIELD)
+        if not all(ta) or not all(tb):
+            g(b[0], "r3-field-hilang", f"still berurutan {a[1]} -> {b[1]} bertempat sama ({b[2]}) tetapi ledger tanpa "
+                                       f"triple {'/'.join(R3_FIELD)} lengkap — variasi tidak bisa dibuktikan")
+        elif ta == tb:
+            g(b[0], "r3-triple-sama", f"still berurutan {a[1]} -> {b[1]} bertempat sama ({b[2]}) dengan "
+                                      f"{'/'.join(R3_FIELD)} identik {ta}")
+    if stills:
+        catatan.append(("-", "[r3] susunan figur utama still berurutan bertempat sama WAJIB dicek mata (tidak diotomasi)"))
+    ring = ", ".join(f"{k.upper()}={v}" for k, v in sorted(hit.items())) or "0"
+    catatan.append(("-", f"[gerbang-animatic] pelanggaran per gerbang: {ring}"
+                         + (f"; rentang dilaporkan {min(rentang, key=lambda x: urut.get(x, 0))}–"
+                            f"{max(rentang, key=lambda x: urut.get(x, 0))}" if rentang else "; rentang: seluruh plan")))
+
+
 SKEMA_SHOT = {
     "id": "string, unik (mis. SH01)",
     "baris": "list id baris naskah yang dicakup shot ini (mis. [\"S06\"])",
@@ -150,7 +864,7 @@ def muat(path):
         return json.load(f)
 
 
-def lint(path):
+def lint(path, rentang=None, builders=None, ledger=None):
     try:
         plan = muat(path)
     except OSError as e:
@@ -393,6 +1107,23 @@ def lint(path):
         if b not in tercakup:
             salah(b, "baris-tak-tercakup", "baris naskah terkunci ini tidak dicakup shot mana pun")
 
+    # --- cek polity/mask map-timeline (aturan baru 2026-12-09) ---
+    if is_map_timeline:
+        cek_polity_mask(path, shots, salah, catatan)
+
+    # --- gerbang animatic 3 menit (2026-12-09): S9, K2, K3, S7, B3-b, R6, R3, S5/S6-a ---
+    ids_rentang = None
+    if rentang:
+        semua = [s.get("id") for s in shots if isinstance(s, dict)]
+        a, _, b = rentang.upper().partition("-")
+        b = b or a
+        if a not in semua or b not in semua:
+            salah("-", "skema", f"--rentang {rentang}: id tidak ada di plan")
+        else:
+            ids_rentang = set(semua[semua.index(a):semua.index(b) + 1])
+    if is_map_timeline:
+        cek_gerbang_animatic(path, plan, shots, salah, catatan, ids_rentang, builders, ledger)
+
     # --- peringatan (tidak menggagalkan) ---
     total = sum(s["durasi"] for s in shots
                 if isinstance(s, dict) and isinstance(s.get("durasi"), (int, float))
@@ -463,6 +1194,14 @@ def lint(path):
         print(f"{sid}\t[catat]\t{detail}")  # detail ritme sudah memuat [kode]
     print(f"# shot: {len(shots)} · baris tercakup: {len(tercakup & set(baris_sah))}/{len(baris_sah)} · "
           f"total durasi: {total:.1f} dtk")
+    import hashlib
+    try:
+        sha = hashlib.sha256(open(path, "rb").read()).hexdigest()
+    except OSError:
+        sha = "?"
+    print(f"# shot_plan_sha256: {sha} · cakupan: lint skema seluruh plan; gerbang animatic "
+          f"{rentang or 'seluruh plan'} · builder dipindai S9: "
+          f"{', '.join(builders) if builders is not None else 'bawaan (MC_BUILDER / map-collage/*.py pembaca plan)'}")
     print(f"# pelanggaran: {len(temuan)} · peringatan: {len(catatan)}")
     print(f"RENCANA: {'GAGAL' if temuan else 'LOLOS'}")
     return 1 if temuan else 0
@@ -488,8 +1227,16 @@ def cmd_skema():
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("perintah", choices=["lint", "skema"], nargs="?")
+    p.add_argument("perintah", choices=["lint", "skema", "panel6"], nargs="?",
+                   help="lint = lint penuh; skema = cetak skema; panel6 = hanya cek panel min 6 dtk (butir 6b), "
+                        "dipakai juga untuk plan uji/potongan yang bukan plan episode penuh")
     p.add_argument("berkas", nargs="*")
+    p.add_argument("--rentang", help="gerbang animatic (S9/K2/K3/S7/B3-b/R6/R3/S5-6) hanya melaporkan shot rentang ini, "
+                                     "mis. SH001-SH030; lint skema tetap seluruh plan")
+    p.add_argument("--builder", action="append", help="builder yang dipindai S9 (boleh berulang); bawaan: MC_BUILDER "
+                                                      "atau <plan>/../map-collage/*.py yang membaca shot_plan.json")
+    p.add_argument("--ledger", action="append", help="ledger still (Markdown) untuk S9/S5-6/R3; bawaan: "
+                                                     "<plan>/still/ledger-still*.md")
     a = p.parse_args()
     if not a.perintah:
         p.print_help()
@@ -499,7 +1246,14 @@ def main():
     if not a.berkas:
         print("lint butuh satu berkas shot_plan.json")
         return 2
-    return lint(a.berkas[0])
+    if a.perintah == "panel6":
+        pl = muat(a.berkas[0])
+        hasil = cek_panel_min6(pl.get("shots") or [])
+        for sid, kode, det in hasil:
+            print(f"GAGAL [{kode}] {sid}: {det}")
+        print(f"PANEL6: {'GAGAL' if hasil else 'LOLOS'} — {len(hasil)} pelanggaran ({a.berkas[0]})")
+        return 1 if hasil else 0
+    return lint(a.berkas[0], a.rentang, a.builder, a.ledger)
 
 
 if __name__ == "__main__":

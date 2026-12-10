@@ -21,6 +21,40 @@ def label_view(cam):
     if LABEL_LAYER is None:
         return None
     return Camera(LABEL_LAYER, cam.cx, cam.cy, cam.zoom).render()
+
+
+_LABEL_KOMP = None
+
+
+def label_components():
+    """Label base = komponen tersambung lapisan label (alpha > 64, dilatasi 7x21), dihitung SEKALI.
+    Kembalikan dict(boxes=[(x0, y0, x1, y1) px base, kotak komponen terdilatasi],
+    glif=[(x0, y0, x1, y1) kotak ketat piksel alpha > 64], lab=array label (0 = bukan label)).
+    SATU sumber untuk builder (sembunyi utuh S1, perbaikan tes 30 dtk 2026-12-10 butir 3) dan
+    gerbang cek_terpotong (jejak glif) — keduanya wajib memakai daftar komponen yang sama."""
+    global _LABEL_KOMP
+    if _LABEL_KOMP is None:
+        if LABEL_LAYER is None:
+            _LABEL_KOMP = dict(boxes=[], glif=[], lab=None, alpha=None)
+            return _LABEL_KOMP
+        import numpy as np
+        from scipy.ndimage import binary_dilation, find_objects, label
+        al = np.asarray(LABEL_LAYER.getchannel('A'))
+        mk = al > 64
+        dil = binary_dilation(mk, structure=np.ones((7, 21), bool))
+        lab, _n = label(dil)
+        boxes, glif = [], []
+        for i, sl in enumerate(find_objects(lab), 1):
+            if not sl:
+                continue
+            boxes.append((sl[1].start, sl[0].start, sl[1].stop, sl[0].stop))
+            sub = mk[sl] & (lab[sl] == i)
+            ys, xs = np.nonzero(sub)
+            glif.append((sl[1].start + int(xs.min()), sl[0].start + int(ys.min()),
+                         sl[1].start + int(xs.max()) + 1, sl[0].start + int(ys.max()) + 1)
+                        if xs.size else boxes[-1])
+        _LABEL_KOMP = dict(boxes=boxes, glif=glif, lab=lab, alpha=al)
+    return _LABEL_KOMP
 PAINT = paths.PAINT
 RAIL_STYLE = sys.argv[1] if len(sys.argv) > 1 else 'combo'
 

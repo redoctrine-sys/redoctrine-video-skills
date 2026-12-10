@@ -40,12 +40,54 @@ import re
 import sys
 import time
 
-POLA_NASKAH = re.compile(r"^- \*\*(S\d{3}|N\d{2})\*\*\s*(?:★BARU|✎EDIT)?\s*—\s*(.*)$", re.M)
+# Format naskah yang dibaca (rev. 2026-12-10, perbaikan tes 30 dtk butir 5):
+#   (a) bullet lama  : "- **S001** — teks" / "- **S001** ★BARU — teks" / "- **N01** — teks"
+#   (b) bullet v3.4.x: "- **V001** [★ S105; dir#29] — teks" (ID V + sufiks huruf, anotasi berkurung)
+#   (c) tabel §10 script-forge: baris "| V001 | 0 | teks | ..." di bawah kepala tabel yang punya
+#       kolom "ID" dan kolom "Narasi" (mis. "| ID | Bab | Narasi / Dialog | ..."); kolom teks
+#       diambil dari posisi kolom Narasi di kepala, bukan posisi tetap.
+# Dulu hanya (a): naskah v3.4.3 / fragmen tabel tidak terbaca sama sekali, sehingga uji 30 dtk
+# harus membuat salinan konversi V00n -> S00n.
+ID_BARIS = r"(?:[SV]\d{3}[a-z]?|N\d{2})"
+POLA_NASKAH = re.compile(r"^- \*\*(" + ID_BARIS + r")\*\*\s*(?:★BARU|✎EDIT)?\s*(?:\[[^\]\n]*\]\s*)?—\s*(.*)$", re.M)
+POLA_ID = re.compile(r"^" + ID_BARIS + r"$")
 TANDA_PECAH = '.,;:!?—–)"\'”’…'
 
 
 def sha(path):
     return hashlib.sha256(open(path, 'rb').read()).hexdigest()
+
+
+def baca_naskah(teks):
+    """[(id_baris, teks)] dari bullet (a)/(b) dan tabel §10 (c), urut kemunculan; ID ganda: yang
+    pertama dipakai."""
+    out, seen = [], set()
+    for m in POLA_NASKAH.finditer(teks):
+        if m.group(1) not in seen:
+            seen.add(m.group(1))
+            out.append((m.start(), m.group(1), m.group(2).strip()))
+    kol = None                       # indeks kolom (id, narasi) tabel aktif
+    pos = 0
+    for ln in teks.split('\n'):
+        awal = pos
+        pos += len(ln) + 1
+        st = ln.strip()
+        if not st.startswith('|'):
+            kol = None
+            continue
+        sel = [x.strip() for x in st.strip('|').split('|')]
+        low = [x.lower() for x in sel]
+        if 'id' in low and any(x.startswith('narasi') for x in low):
+            kol = (low.index('id'), next(i for i, x in enumerate(low) if x.startswith('narasi')))
+            continue
+        if kol is None or set(st.replace('|', '').strip()) <= set('-: '):
+            continue
+        if len(sel) > max(kol) and POLA_ID.match(sel[kol[0]]) and sel[kol[1]]:
+            if sel[kol[0]] not in seen:
+                seen.add(sel[kol[0]])
+                out.append((awal, sel[kol[0]], sel[kol[1]]))
+    out.sort(key=lambda x: x[0])
+    return [(i, t) for _p, i, t in out]
 
 
 def baca_srt(path):
@@ -158,7 +200,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--srt', help='berkas .srt yang akan di-burn-in')
     ap.add_argument('--dari-plan', action='store_true', help='baca cue dari shot_plan.json subtitle.cues (mode animatic)')
-    ap.add_argument('--naskah', required=True, help='naskah terkunci (.md, baris "- **S001** — teks")')
+    ap.add_argument('--naskah', required=True, help='naskah terkunci (.md: bullet "- **S001** — teks" / '
+                    '"- **V001** [..] — teks", atau tabel §10 "| V001 | bab | teks |")')
     ap.add_argument('--plan', help='shot_plan.json (untuk --dari-plan, --rentang, dan cek naskah terkunci)')
     ap.add_argument('--rentang', help='rentang shot, mis. SH001-SH030 (butuh --plan)')
     ap.add_argument('--daftar-pecah', action='store_true', help='cetak semua titik pecah tanpa tanda baca (cek mata butir 3)')
@@ -223,7 +266,7 @@ def main():
         print(f'sumber cue     : {a.srt} sha256={sha(a.srt)} — {len(cues)} cue')
     print(f'rentang        : {a.rentang or "seluruh naskah"}' + (f' ({len(ids)} shot, {len(baris_ids)} baris naskah)' if ids else ''))
     teks = open(a.naskah, encoding='utf-8').read()
-    naskah_baris = [(m.group(1), m.group(2).strip()) for m in POLA_NASKAH.finditer(teks)]
+    naskah_baris = baca_naskah(teks)
     if baris_ids is not None:
         naskah_baris = [x for x in naskah_baris if x[0] in set(baris_ids)]
     if not naskah_baris:

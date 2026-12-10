@@ -31,7 +31,7 @@ Pakai:
 import argparse, hashlib, json, os, re, struct, sys, wave
 
 WORD = re.compile(r"[^\W_]+(?:['’\-][^\W_]+)*", re.UNICODE)
-ID_BARIS = re.compile(r"^[SD]\d+$")
+ID_BARIS = re.compile(r"^[SDNV]\d{2,3}[a-z]?$")   # kontrak ID script-forge §10 (rev. 2026-12-10: + N/V)
 JEDA = re.compile(r"jeda\s*=\s*(\d+(?:[.,]\d+)?)")
 AMBANG_DBFS = -50.0
 LARI_MIN_DTK = 0.3

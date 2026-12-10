@@ -412,13 +412,20 @@ naskah asli dan foto lokasi yang gayanya cocok tidak ada — dan hanya atas brie
   composition. Do NOT add 19th-century Orientalist dress or ornament. Depict [wilayah]
   in [tahun] exactly as specified below. Do NOT include any object, vehicle, clothing, material, or technology from after [tahun] — no electricity, engines, modern glass, plastic, or printed text."
 - **Anti-anakronisme di prompt — WAJIB (aturan Skipper 2026-12-08).** Setiap prompt WAJIB menyebut periode (tahun) + wilayah secara eksplisit dan membawa larangan anakronisme eksplisit (kalimat di butir "Gaya ≠ isi" di atas). Fakta latar prompt berasal dari lembar acuan visual / lembar fakta — JANGAN dari tebakan model. Still yang memuat benda anakronistik = **GAGAL**, bukan catatan (cek fakta di bawah, map-timeline §3.8).
+- **Tanpa glif — WAJIB (review animatic 3 menit S5/S6, 2026-12-09).** Setiap prompt still episode ini membawa negatif: "no text, no numerals, no writing, no signature, no letters, no inscriptions". Still yang memuat glif apa pun (huruf, angka, tulisan pada buku/gulungan/spanduk, coretan tanda tangan atau monogram di pojok) = **GAGAL**, bukan catatan. Glif palsu adalah replika artefak (map-timeline §5), dan tanda tangan palsu bisa terbaca sebagai karya Delacroix asli. Buku, gulungan, dan surat hanya boleh tampil tertutup, tergulung, atau terlalu jauh untuk memuat glif. Kasus nyata: pnl-001 (halaman "1 2 3 5 8 13" bertipografi abad ke-20 = halaman *Liber Abaci* palsu), pnl-009 (coretan tanda tangan pojok kanan bawah). Perbaikan dengan crop/inpaint hanya sah bila hasilnya lolos QC ulang ukuran penuh.
+
+**Gerbang:** perintah: QC mata pada still ukuran penuh, satu baris per still di ledger dengan field `qc_glif: LOLOS|GAGAL`, `qc_wajah_bernama: LOLOS|GAGAL|tidak-ada`, `qc_anakronisme: LOLOS|GAGAL` (tiap GAGAL disertai benda/area); lint: `rencana_cek.py` (BELUM ADA sebagai cek ledger) GAGAL bila still yang dirujuk plan tidak punya ketiga field atau salah satunya GAGAL; kapan jalan: sebelum still diserahkan ke perakitan; sekali untuk ke-13 still animatic yang ada sebelum render ulang.
 - **Bukan poster karakter — jangan pakai foto orang nyata sebagai anchor identitas untuk
   tokoh sejarah.** Itu menghasilkan potret palsu yang dikira asli. Pilot: tidak ada karakter
   yang didesain (map-timeline L6); tokoh tampil sebagai token/segel di peta, bukan potret
   generate. Foto referensi hanya dipakai sebagai anchor **gaya lukisan** (Delacroix), bukan
   sebagai anchor wajah.
-- **Larangan wajah: JANGAN generate wajah Maimonides atau Fibonacci — dan JANGAN wajah tokoh nyata mana pun yang tidak punya potret sezaman (±40 tokoh bernama, diputuskan Skipper 2026-12-08).** Tokoh tampil **dari belakang / dari jauh / sebagai siluet — wajah TIDAK PERNAH terlihat.** Tidak ada potret sezaman keduanya yang dikenal; slot panel mereka diisi still AI adegan dengan tokoh dari belakang (`footage-finder` §14) — bukan naskah/tanda tangan sebagai gambar panel (bertentangan dengan satu gaya, map-timeline §5 langkah 1). Jangan pula generate wajah orang nyata tertentu dari foto pihak
-  lain (footage-finder §13.2). MS Hunt 80 dan *Liber Abaci* f124r tetap dicari sebagai kandidat ARTEFAK-DATA, bukan gambar panel.
+- **Larangan wajah — tokoh BERNAMA saja (diputuskan Skipper 2026-12-08; dipersempit Skipper 2026-12-09 K1=A; sumber aturan: map-timeline §5 "Aturan wajah di gambar AI").** JANGAN generate wajah tokoh nyata bernama mana pun yang tidak punya potret sezaman (±40 tokoh bernama, termasuk Maimonides dan Fibonacci). Tokoh bernama tampil **dari belakang / dari jauh / sebagai siluet; wajah, profil sebagian, dan tiga perempat TIDAK PERNAH terlihat.** Figur anonim (kerumunan, prajurit, biarawan latar) boleh berwajah terlihat asal bukan subjek utama atau close-up, tidak dimodel dari foto orang nyata, dan tidak bisa dikira tokoh bernama. Slot panel tokoh bernama diisi still AI adegan dengan tokoh dari belakang (`footage-finder` §14), bukan naskah/tanda tangan sebagai gambar panel (bertentangan dengan satu gaya, map-timeline §5 langkah 1). Jangan pula generate wajah orang nyata tertentu dari foto pihak lain (footage-finder §13.2). MS Hunt 80 dan *Liber Abaci* f124r tetap dicari sebagai kandidat ARTEFAK-DATA, bukan gambar panel.
+
+**Gerbang:** `qc_wajah_bernama` (S5/S6-a).
+- **Batas artefak vs ilustrasi (keputusan Skipper 2026-12-09, SH016 Post miserabile; sumber aturan: map-timeline §5 "Klarifikasi batas"):** larangan replika artefak hanya melarang AI memalsukan dokumen/benda itu sendiri (manuskrip, koin, segel, tanda tangan). Lukisan ADEGAN ala Delacroix atas event artefak, dengan tokoh bernama sebagai subjek adegan dari belakang dan wajah tak terlihat, adalah ilustrasi, BOLEH digenerate, berlabel "AI generated". Benda artefaknya hanya boleh tampil tertutup, tergulung, atau jauh, tanpa glif dan tanpa desain segel/koin yang terbaca. Dramatisasi bentuk (mis. seruan lisan untuk sebuah surat) dicatat di ledger sebagai `dramatisasi:`.
+
+**Gerbang:** `qc_glif` (S5/S6-a).
 - **Cek fakta sejarah — mengikat, bukan catatan.** Sebelum generate, tulis **lembar acuan
   visual per still** (`proyek-pilot/acuan-visual/<id-shot>.md`): pakaian, zirah/senjata,
   arsitektur, benda, lanskap — **tiap butir dengan sumbernya** (objek museum, naskah
@@ -431,16 +438,23 @@ naskah asli dan foto lokasi yang gayanya cocok tidak ada — dan hanya atas brie
   tanpa anakronisme (bangunan/lantai yang baru ada abad kemudian, senjata/pakaian dari era
   lain, geografi yang salah). Tiap still lolos gerbang per gambar (map-timeline §3.8 /
   `review_kontinuitas`) sebelum dirakit: sesuai lembar fakta, sesuai shot bersaudara, tanpa
-  anakronisme yang tidak dilabeli. **Generate yang tidak lolos cek fakta = GAGAL, bukan
+  anakronisme yang tidak dilabeli. **Satu adegan, satu tempat, satu waktu (review animatic 3 menit S5/S6, 2026-12-09):** still tidak boleh menggabungkan dua event, tempat, atau tahun dalam satu adegan (kasus pnl-001: stepa Mongolia + buku Pisa). Adegan juga tidak boleh menyiratkan suatu tindakan terjadi pada tanggal shot bila lembar fakta menempatkannya di waktu lain (kasus pnl-009: Villehardouin menulis kronik pada 1199, padahal kronik ditulis ±1207–1213). Benda sehari-hari dan zirah masuk lembar acuan visual dengan sumber seperti butir lain. Benda tanpa sumber periode tidak boleh tampil (kasus nyata: cangkir bertatakan pnl-009; pelindung bahu dan siku pelat berartikulasi abad ke-14+ pnl-005; tas kulit berkancing modern pnl-001).
+
+**Gerbang:** tercakup `qc_anakronisme` (S5/S6-a).
+
+**Generate yang tidak lolos cek fakta = GAGAL, bukan
   catatan.** Bila fakta visualnya tidak diketahui, catat sebagai celah — jangan ditebak
   model.
-- **Format panel, bukan poster.** Rasio mengikuti slot gambar panel (±553×467 ≈ 1,18, gambar
-  kiri 2/3 dari panel 830×467). Rasio 1,18 tidak ada di pilihan `aspectRatio` API — generate
+- **Format panel, bukan poster.** Rasio mengikuti slot gambar panel episode (`format/v<versi>.json` blok
+  `panel_kolase`; v6.5: lukisan 360×302 ≈ 1,19). Rasio 1,18 tidak ada di pilihan `aspectRatio` API — generate
   pada **"5:4"** (atau "4:3" bila komposisi butuh ruang samping; cek daftar rasio resmi pada
   hari pakai) lalu crop di perakitan, dan catat dimensi keluaran nyata di log;
   **JANGAN** pakai rasio poster 2:3. Resolusi akhir minimal 2K (sudah ≥1.280 px di sisi lebar
   — lantai `footage-finder` §14). Satu gambar per event: tiap event memakai still yang
   **BERBEDA**; jangan pakai ulang still yang sama untuk dua event (map-timeline §4).
+**Variasi berurutan (review animatic 3 menit R3, 2026-12-09):** ledger tiap still mencatat `jarak` (jauh/sedang/dekat), `ruang` (interior/eksterior), dan `waktu` (siang/senja/malam). Dua still berurutan di tempat yang sama tidak boleh punya ketiga nilai yang sama, dan tidak boleh mengulang susunan figur utama yang sama (kasus nyata: enam still Écry pnl-004–010 sama-sama senja; pnl-005 ≈ pnl-010 biarawan berdiri + ksatria berlutut; pnl-012 ≈ pnl-013 arkade Kairo).
+
+**Gerbang:** perintah: cek ledger di `rencana_cek.py` (BELUM ADA); GAGAL bila: dua still berurutan bertempat sama dengan triple identik; susunan figur dicek mata; kapan jalan: sebelum serah terima still.
 - **Still dibuat untuk Ken Burns (diputuskan Opus 2026-12-08).** Rasio **4:3 atau 5:4**, sisi pendek minimal **960 px (4:3) / 1.024 px (5:4)**, subjek utama jangan menempel tepi (margin aman ±15 %). Engine menerapkan Ken Burns pelan (zoom 0,3–0,6 %/dtk, skala total 1,04–1,10, pan maks 6 % lebar slot, easing sine in-out; dua panel berurutan beda jenis gerak; panel >24 dtk wajib reframe crop detail 1,4–1,6× dari still yang sama). ±12–15 panel jangkar memakai parallax dua lapis: plate latar (still yang tokohnya dihapus lewat edit) + cutout foreground ber-alpha, tiap lapis minimal 1,25× ukuran slot secara linear. Artefak asli tidak pernah diparallax. **Diputuskan Skipper 2026-12-08 (naikkan sisi pendek):** lantai lebar ≥1.280 px dipertahankan.
 - **Label "AI generated" DIJAMIN.** Setiap still untuk episode ini — termasuk draf dan
   panggilan gagal — dicatat di log generasi (§ Logging di atas) **dan satu baris di

@@ -17,7 +17,7 @@ Metode render-ulang-per-lapis (kelas Mesin di cek_leader.py), di setiap frame sa
      dibandingkan dengan jejaknya di frame: elemen digambar ulang dengan warna magenta
      (alpha asli dipertahankan) dan semua lapisan lain tetap; piksel jejak-sendirian yang
      tidak tampak magenta = tertutup. Kategori potong: di luar frame, safe-area 16 px
-     (tepi kiri/atas area peta), rel (x >= 1056), band subtitle (y >= 623), tertutup
+     (tepi kiri/atas area peta), rel (x >= RAIL_X; v6.5: 1120, v6.4: 1056), band subtitle (y >= 623), tertutup
      lapisan lain (kartu, panel, kliping, tag lain, rel, dst.).
      Ambang: 0 glif terpotong (toleransi anti-alias: <= 3 px jejak tererosi 1 px).
   B. GARIS. Piksel garis TAMPAK (leader tag, garis titik panel -> lokasi, tangkai pin) =
@@ -96,6 +96,12 @@ class Terpotong:
 
     # ---------------- label base: komponen tersambung lapisan label (sekali)
     def komponen_label(self):
+        if self._komp is None and callable(getattr(self.m.M, 'label_components', None)):
+            # SATU sumber dengan builder (sembunyi utuh S1, 2026-12-10 butir 3): indeks komponen
+            # sama dengan kunci B.LABEL_BASE_ALPHA.
+            K = self.m.M.label_components()
+            self._al = K['alpha']
+            self._komp = list(K['boxes'])
         if self._komp is None:
             from scipy.ndimage import binary_dilation, find_objects, label
             L = self.m.M.LABEL_LAYER
@@ -187,13 +193,23 @@ class Terpotong:
             else:
                 cam = r['cam']
                 vis = None
-                for box in self.komponen_label():
+                # alpha sembunyi-utuh per komponen yang DIPAKAI builder di frame ini (S1, butir 3):
+                # komponen yang digambar < 200/255 tidak diperiksa — sama dengan label dinamis/tag.
+                alpha_b = dict(getattr(m.B, 'LABEL_BASE_ALPHA', {}) or {})
+                for ki, box in enumerate(self.komponen_label()):
+                    if alpha_b.get(ki, 1.0) < CL.ALPHA_TAMPAK:
+                        continue
                     sx0, sy0 = cam.to_screen(box[0], box[1])
                     sx1, sy1 = cam.to_screen(box[2], box[3])
                     if sx1 <= 0 or sy1 <= 0 or sx0 >= self.MW or sy0 >= self.MH:
                         continue          # seluruhnya di luar area peta: tidak tampak, bukan terpotong
                     xs, ys = self.jejak_label_base(cam, box)
                     if xs.size == 0:
+                        continue
+                    # rev. 2026-12-10 (butir 3): kotak komponen TERDILATASI (7x21) bisa menyentuh area
+                    # peta padahal semua piksel glif di luarnya (kasus uji 30 dtk f647: label di bawah rel,
+                    # rel=940/940 px). Tidak ada glif tampak = tidak tampak, bukan terpotong.
+                    if not ((xs >= 0) & (ys >= 0) & (xs < self.MW) & (ys < self.MH)).any():
                         continue
                     if vis is None:
                         vis = magenta_tampak(m.render(fi, warna={r['idx']: MAGENTA})[0])
@@ -317,6 +333,11 @@ def main():
             for fi in mesin.sampel_shot(sh):
                 _, ctx = mesin.render(fi)
                 if not any(x['jenis'] == 'paste' and x['g'] and x['g'][0] == 'panel' for x in ctx.rek):
+                    continue
+                # rev. 2026-12-10: frame uji wajib juga punya tag TAMPAK — tanpa itu uji "tag digeser"
+                # tidak jalan dan gerbang salah melapor "rusak" (v6.5: frame panel pertama SH009 f1474 = 0 tag)
+                if not any(x['jenis'] == 'paste' and x['g'] and x['g'][0] == 'tag'
+                           and x['a'] >= CL.ALPHA_TAMPAK for x in ctx.rek):
                     continue
                 rows, _ = T.cek_frame(fi, negatif=True)
                 gr = [r for r in rows if r[0].startswith('garis')]
