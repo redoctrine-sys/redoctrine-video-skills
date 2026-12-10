@@ -178,6 +178,13 @@ def paste_tl(canvas, img, x, y):
 
 
 # ---------------------------------------------------------------- collage elements
+def tag_text(d, xy, text, f, fill):
+    """Teks tag (R1): stroke 1 px sewarna isi menebalkan glif tipis ('I' Alegreya
+    Sans Bold) supaya kata tidak terbaca pecah ('CONSTANTI NOPLE'). Dipakai untuk
+    nama keluarga di strip kartu + tag keluarga (sans_b); font elite tidak perlu."""
+    d.text(xy, text, font=f, fill=fill, stroke_width=1, stroke_fill=fill)
+
+
 def tag(text, seed=1, size=13, bg=TERRA, fg=(250, 240, 220), angle=0.0):
     f = font('elite', size)
     bb = f.getbbox(text)
@@ -397,6 +404,9 @@ def node_symbol(canvas, kind, x, y, big):
     if kind == 'capital': mk_star(canvas, x, y, 11 if big else 7)
     elif kind == 'city': mk_square(canvas, x, y, 7 if big else 5)
     elif kind == 'battle': mk_x(canvas, x, y, 8 if big else 5)
+    elif kind == 'wilayah':   # K8: wilayah = titik krem 4 px (tanpa simbol legenda)
+        d = ImageDraw.Draw(canvas)
+        d.ellipse([x - 2, y - 2, x + 1, y + 1], fill=(252, 242, 222))
     else:
         d = ImageDraw.Draw(canvas); r = 6 if big else 4
         d.ellipse([x - r, y - r, x + r, y + r], fill=TXT, outline=(60, 50, 40), width=1)
@@ -478,13 +488,26 @@ def rail(canvas, rows, rng='1198–1210', style='v64', yoff=0.0, slap=1.0):
         d.text((tx, y + 1), label, font=font('sans', 11), fill=TXT)
 
 
-def bottom(canvas, line1, line2):
+def bottom(canvas, *lines):
+    """Pita subtitle bawah (v6.4: band 97 px, MAP_H..H). 1–2 baris: tata letak
+    lama (baris ke-1 di MAP_H+16, jarak 32 px). 3 baris (penyimpangan S3:
+    19 cue plan 3-baris, 2 di antaranya di rentang animatic): jarak 30 px,
+    mulai MAP_H+8 — blok 82 px, tetap di dalam band (baris ke-3 berakhir
+    ~MAP_H+90 < 97). Ukuran box TIDAK diubah."""
     d = ImageDraw.Draw(canvas)
     d.rectangle([0, MAP_H, W, H], fill=BAND)
     f = font('sans', 22)
-    for i, ln in enumerate((line1, line2)):
+    teks = [ln for ln in lines if ln]
+    n = len(teks)
+    if n == 0:
+        y0, dy = MAP_H + 16, 32
+    elif n <= 2:
+        y0, dy = MAP_H + 16, 32
+    else:
+        y0, dy = MAP_H + 8, 30
+    for i, ln in enumerate(teks):
         tw = d.textlength(ln, font=f)
-        d.text(((MAP_W - tw) / 2, MAP_H + 16 + i * 32), ln, font=f, fill=TXT)
+        d.text(((MAP_W - tw) / 2, y0 + i * dy), ln, font=f, fill=TXT)
     lx = RAIL_X + 20
     mk_star(canvas, lx + 6, MAP_H + 24, 9); mk_square(canvas, lx + 6, MAP_H + 48, 6); mk_x(canvas, lx + 6, MAP_H + 72, 7)
     lf = font('sans_m', 14)

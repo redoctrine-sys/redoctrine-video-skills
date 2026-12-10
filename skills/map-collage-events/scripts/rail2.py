@@ -63,6 +63,8 @@ def _ring_node(canvas, kind, x, y, col, big):
     if kind == 'battle': mk_x(canvas, x, y, 7 if big else 4)
     elif kind == 'city': mk_square(canvas, x, y, 6 if big else 4)
     elif kind == 'capital': mk_star(canvas, x, y, 8 if big else 5)
+    elif kind == 'wilayah':   # R6/K8: wilayah = titik krem 4 px (tanpa simbol legenda)
+        d.ellipse([x - 2, y - 2, x + 1, y + 1], fill=(252, 242, 222))
     else: d.ellipse([x - 3, y - 3, x + 3, y + 3], fill=TXT if not big else INK)
 
 

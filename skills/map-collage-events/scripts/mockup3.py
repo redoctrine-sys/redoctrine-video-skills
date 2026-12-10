@@ -1,6 +1,6 @@
 """Round 3 mockups: anchor pin (Constantinople), phase bar, family tag, synchronic slice 1204.
 Builds on mockup.py (camera, geo, markers) and collage.py (pieces). Output: out/mockup3_{g1..g4}.png"""
-import math, os
+import math, os, zlib
 import paths
 from PIL import Image, ImageDraw
 from collage import *
@@ -55,14 +55,14 @@ def card_with_family(date, lines, fam, seed=3):
         w = 7 * 12 + int(ImageDraw.Draw(card).textlength(name, font=f)) + 16
         strip = Image.new('RGBA', (w, 20), PAPER + (255,)); sd = ImageDraw.Draw(strip)
         for i, k in enumerate('ABCDEFG'): sd.rectangle([i * 12, 0, i * 12 + 9, 20], fill=fc(k))
-        sd.text((7 * 12 + 8, 3), name, font=f, fill=INK)
+        tag_text(sd, (7 * 12 + 8, 3), name, f, INK)
     else:
         name, col = FAM[fam]
-        w = int(ImageDraw.Draw(card).textlength(name, font=f)) + 34
+        w = int(ImageDraw.Draw(card).textlength(name, font=f)) + 38   # +4: stroke R1
         strip = Image.new('RGBA', (w, 20), PAPER + (255,))
         sd = ImageDraw.Draw(strip)
         sd.rectangle([0, 0, 14, 20], fill=col)
-        sd.text((22, 3), name, font=f, fill=col)
+        tag_text(sd, (22, 3), name, f, col)
     strip = paper_piece(strip, seed + 7, edge=0, jag=1.0, angle=-0.8, edge_col=PAPER)
     out = Image.new('RGBA', (max(card.width, strip.width + 18), card.height + strip.height - 4), (0, 0, 0, 0))
     out.alpha_composite(card, (0, 0)); out.alpha_composite(strip, (18, card.height - 8))
@@ -191,7 +191,8 @@ def g3():
     L.place(c, tag('CONSTANTINOPLE · 12–13 APR', 96, 12, bg=fc('A'), angle=-1), a, [(-120, 22), (-200, 18), (-60, 30)], max_dist=90)
     for la, lo, kind, fam, txt, offs in SLICE:
         p = cam.to_screen(*geo(la, lo))
-        L.place(c, tag(txt, hash(txt) % 97, 11, bg=fc(fam), angle=(hash(txt) % 5 - 2) * 0.8), p, offs, max_dist=110)
+        _seed = zlib.crc32(txt.encode())   # R4: crc32, bukan hash() Python
+        L.place(c, tag(txt, _seed % 97, 11, bg=fc(fam), angle=(_seed % 5 - 2) * 0.8), p, offs, max_dist=110)
     st = ransom('1204', 7, 46)
     L.place(c, st, (MAP_W * 0.42, MAP_H * 0.80), [(0, 0), (-60, -20), (80, -30)], center=True, max_dist=160)
     return frame(cam, c, L, 1204.6, card_with_family('1204', ['One year.'], '*', 35), ROWS_S,

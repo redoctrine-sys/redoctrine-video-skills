@@ -491,6 +491,16 @@ def leader(c, dot, r_dot, tag_xy, img, s, a, seed):
     ink_path(c, [n, e], width=2, dash=(3, 4), seed=seed)
     d = ImageDraw.Draw(c)       # tutup bulat tinta di kedua ujung: pasti menyentuh tag dan cakram
     for q in (n, e): d.ellipse([q[0] - 1.5, q[1] - 1.5, q[0] + 1.5, q[1] + 1.5], fill=INK)
+    # B1 (animatic 3 mnt): segmen padat di ujung pin. Ujung garis putus-putus
+    # (e) tersembunyi di bawah cakram pin/anchor, dan fase putus-putus bisa
+    # menyisakan celah 4–9 px di bawah tepi cakram (cek_leader ambang 2 px).
+    # Segmen padat 8 px dari e ke arah tag menjamin tinta tampak menyentuh
+    # cakram — ia mulai di dalam cakram lalu keluar menembus tepinya.
+    _dx, _dy = e[0] - dot[0], e[1] - dot[1]
+    _L = math.hypot(_dx, _dy)
+    if _L > 0:
+        _ux, _uy = _dx / _L, _dy / _L
+        d.line([(e[0], e[1]), (e[0] + _ux * 8, e[1] + _uy * 8)], fill=INK, width=2)
     return g
 
 
@@ -604,7 +614,8 @@ def frame(fi):
         rows = [('1198–1210', 'PROLOG', '-', 'other')]   # B4: '1198' -> '1198–1210'
         for fam in sorted(PIN_LINE, key=lambda f: PIN_IN[f]):
             if PIN_IN[fam] <= t:
-                rows.append(('1198', PIN_PLACE[fam].upper(), fam, 'other'))
+                # B3-b(5): pointer topik prolog TIDAK membawa tanggal (date '')
+                rows.append(('', PIN_PLACE[fam].upper(), fam, 'other'))
     else:
         rows = m3.ROWS_S
     rail2.rail_fam(c, rows, t_year(t), 'R3')

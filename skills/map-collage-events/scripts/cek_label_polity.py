@@ -45,11 +45,33 @@ REVISI 2026-12-09 (Opus review ulang shot plan, Berat 1) — gerbang PER (shot, 
   (5) entri M1 (Latin/Nicaea/Trebizond/Epirus) `tampil: false` = TERTUNDA
       (Opus B4: label M1 sembunyi sampai overlay M1 berpartisi dirender):
       dilaporkan terpisah, TIDAK menggagalkan kecuali env MC_M1_KETAT=1.
+REVISI 2026-12-09 malam (gerbang animatic 3 menit; map-timeline §4 K4 + L16):
+- K4 (Skipper 20:31–20:32, K4=B; vonis Opus 2026-12-09 atas delegasi Skipper) —
+  nama lengkap HANYA bila kota senamanya tidak dikuasai polity itu (saat ini
+  hanya Kingdom of Jerusalem -> WAJIB_NAMA_LENGKAP). BEBAS = polity yang boleh
+  berlabel nama kota pendek (Venice/Pisa tanpa syarat; Toulouse bersyarat
+  baris lembar fakta lf:K7 — Raymond VI menguasai Toulouse 1194–1222;
+  Antioch/Tripoli/Trebizond/Nicaea tanpa syarat). GAGAL bila entri manifest
+  TAMPIL berlabel selain nama lengkap (WAJIB) atau selain nama lengkap/nama
+  pendek sah (BEBAS), atau label polity mana pun berbunyi nama kota saja.
+  Entri tersembunyi (tampil:false) berteks salah dilaporkan sebagai catatan
+  (akan GAGAL begitu ditampilkan), tidak menggagalkan. Label base (EVENTS
+  render script) diperiksa juga lewat kunci EVENTS -> nama.
+  "Nama lengkap" = nama kanonik L16/Cliopatria di skrip ini; lembar fakta
+  produksi berbahasa Indonesia dan tidak memuat bentuk Inggris lengkapnya
+  (dicatat di laporan gerbang 2026-12-09).
+- TERTUNDA-RINTANGAN (Skipper 20:49): entri manifest `tampil:false` yang
+  `tertunda`-nya memuat "RINTANGAN" (atau `status: TERTUNDA-RINTANGAN`)
+  dilaporkan TERTUNDA-RINTANGAN, BUKAN GAGAL (seperti M1 B4).
+- B1-META: keluaran mencetak shot_plan_sha256 + cakupan (seluruh plan);
+  `--help` dan `--uji-negatif` (K4) tersedia; konfigurasi tetap lewat env.
 Jalankan dari mana saja (default path absolut, bisa dioverride env):
-  python3 <path>/cek_label_polity.py
-Keluar 0 bila semua polity wajib L16 yang disebut di frame sudah berlabel,
-1 bila ada yang belum.
+  MC_PROD=~/workspace/produksi-1204 MC_WORK=~/workspace/map-collage \
+  MC_LABEL_DINAMIS=~/workspace/map-collage/img/label_dinamis.json python3 <path>/cek_label_polity.py
+Keluar 0 bila semua polity wajib L16 yang disebut di frame sudah berlabel
+dan K4 lolos, 1 bila ada yang belum / gagal.
 """
+import argparse
 import hashlib
 import json
 import math
@@ -160,6 +182,76 @@ ALIAS = {
     "Principality of Antioch": ["principality of antioch", "antioch"],
     "County of Tripoli": ["county of tripoli", "tripoli"],
 }
+
+# K4 (map-timeline §4, Skipper 2026-12-09 20:31–20:32, K4=B; vonis Opus
+# 2026-12-09 atas delegasi Skipper): nama lengkap HANYA bila kota senamanya
+# tidak dikuasai polity itu — saat ini hanya Kingdom of Jerusalem.
+# BEBAS = polity yang boleh berlabel nama kota pendek; nilai = (nama pendek,
+# id baris lembar fakta yang membuktikan penguasaan kota itu, atau None bila
+# tanpa syarat).
+WAJIB_NAMA_LENGKAP = {"Kingdom of Jerusalem": "Kingdom of Jerusalem"}
+BEBAS = {
+    "Republic of Venice": ("Venice", None),
+    "Republic of Pisa": ("Pisa", None),
+    "County of Toulouse": ("Toulouse", "lf:K7"),  # lembar-fakta.md K7: Raymond VI 1194–1222
+    "Principality of Antioch": ("Antioch", None),
+    "County of Tripoli": ("Tripoli", None),
+    "Empire of Trebizond": ("Trebizond", None),
+    "Nicaean Empire": ("Nicaea", None),
+}
+_KOTA = None  # dibangun malas di cek_k4 (norm didefinisikan di bawah)
+
+
+def _kota_map():
+    global _KOTA
+    if _KOTA is None:
+        _KOTA = {norm(v[0]): k for k, v in BEBAS.items()}
+        _KOTA[norm("Jerusalem")] = "Kingdom of Jerusalem"
+    return _KOTA
+
+
+def cek_k4(entri, events_names=()):
+    """K4: kembalikan (gagal, catatan, jumlah_diperiksa).
+    entri = daftar entri manifest {shot, polity, label, tampil}."""
+    gagal, catat, n = [], [], 0
+    salah = {}
+    kota_n = _kota_map()
+    for e in entri:
+        pol, lab = e.get("polity", ""), str(e.get("label", ""))
+        n += 1
+        alasan = None
+        if pol in WAJIB_NAMA_LENGKAP:
+            if norm(lab) != norm(WAJIB_NAMA_LENGKAP[pol]):
+                alasan = (f'polity "{pol}" berlabel "{lab}" '
+                          f'(wajib nama lengkap "{WAJIB_NAMA_LENGKAP[pol]}")')
+        elif pol in BEBAS:
+            pendek, _lf = BEBAS[pol]
+            if norm(lab) not in (norm(pendek), norm(pol)):
+                alasan = (f'polity "{pol}" berlabel "{lab}" (bukan nama lengkap "{pol}" '
+                          f'maupun nama pendek sah "{pendek}")')
+        elif norm(lab) in kota_n:
+            p2 = kota_n[norm(lab)]
+            alasan = f'label "{lab}" = nama kota saja (polity {pol}; nama lengkap bila itu {p2}: "{p2}")'
+        if alasan:
+            key = (alasan, bool(e.get("tampil", True)))
+            salah.setdefault(key, []).append(e.get("shot", "?"))
+    for (alasan, tampil), shots in sorted(salah.items()):
+        ids = sorted(set(shots))
+        teks = f"{alasan} — {len(ids)} shot: {', '.join(ids[:8])}{'…' if len(ids) > 8 else ''}"
+        (gagal if tampil else catat).append(teks if tampil else teks + " [tersembunyi tampil:false — GAGAL begitu ditampilkan]")
+    for nm in events_names:
+        n += 1
+        if norm(nm) in kota_n:
+            gagal.append(f'label base EVENTS "{nm}" = nama kota saja')
+    return gagal, catat, n
+
+
+def tertunda_rintangan(e):
+    """Entri TERTUNDA-RINTANGAN (Skipper 2026-12-09 20:49): tersembunyi karena tak ada posisi lolos."""
+    if e.get("tampil", True):
+        return False
+    return "RINTANGAN" in str(e.get("tertunda", "")).upper() or str(e.get("status", "")).upper() == "TERTUNDA-RINTANGAN"
+
 
 # Kunci string di shot plan yang tampil di layar (narasi/subtitle/kartu/rel/label).
 KUNCI_LAYAR = {"teks", "judul", "ticker", "label_layar", "lokasi"}
@@ -357,7 +449,38 @@ def cek_manifest_per_shot(disebut, shotplan_path):
     return gagal, tertunda
 
 
+def uji_negatif_k4():
+    """Kasus sengaja salah harus GAGAL, kasus benar harus lolos."""
+    salah = [{"shot": "UJI", "polity": "Kingdom of Jerusalem", "label": "Jerusalem", "tampil": True},
+             {"shot": "UJI", "polity": "Kingdom of Hungary", "label": "Tripoli", "tampil": True},
+             {"shot": "UJI", "polity": "Kingdom of Hungary", "label": "Venice", "tampil": True}]
+    benar = [{"shot": "UJI", "polity": "Kingdom of Jerusalem", "label": "Kingdom of Jerusalem", "tampil": True},
+             {"shot": "UJI", "polity": "Republic of Venice", "label": "Venice", "tampil": True},
+             {"shot": "UJI", "polity": "County of Toulouse", "label": "Toulouse", "tampil": True}]
+    g1, _, _ = cek_k4(salah)
+    g0, _, _ = cek_k4(benar)
+    ok = len(g1) == 3 and not g0
+    print(f"Uji negatif K4: label 'Jerusalem' / 'Tripoli' / 'Venice' -> {len(g1)} GAGAL (harap 3); "
+          f"label nama lengkap / BEBAS -> {len(g0)} GAGAL (harap 0) => {'BENAR' if ok else 'GERBANG RUSAK'}")
+    return ok
+
+
 def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--uji-negatif", action="store_true", help="jalankan tes negatif K4 (label nama kota harus GAGAL)")
+    args = ap.parse_args()
+    print("=== CEK_LABEL_POLITY (L16 + K4 + TERTUNDA-RINTANGAN) ===")
+    try:
+        sha_plan = hashlib.sha256(open(SHOTPLAN, "rb").read()).hexdigest()
+    except OSError as e:
+        print(f"CEK_LABEL_POLITY: TIDAK BISA JALAN — shot plan tidak terbaca ({e}); set MC_PROD / MC_SHOTPLAN")
+        return 2
+    print(f"shot_plan      : {os.path.abspath(SHOTPLAN)}")
+    print(f"shot_plan_sha256: {sha_plan}")
+    print("rentang        : seluruh plan (semua shot); builder: - (gerbang data plan + manifest, tanpa render)")
+    print(f"manifest       : {LABEL_DINAMIS or '(MC_LABEL_DINAMIS tidak diset)'}")
+    print()
+    neg_ok = uji_negatif_k4() if args.uji_negatif else None
     berlabel = label_berlabel()
     dinamis = label_dinamis()
     berlabel_n = {norm(n) for n in berlabel} | {norm(n) for n in dinamis}
@@ -430,16 +553,20 @@ def main():
     # Polity M1 yang manifest-nya menyatakan TERTUNDA (tampil:false, Opus B4) tidak
     # digagalkan oleh daftar global; dilaporkan lewat gerbang per (shot, polity).
     m1_tertunda_names = set()
+    rintangan = []
+    _det = None
     if LABEL_DINAMIS:
         try:
             _det = json.load(open(LABEL_DETAIL or os.path.join(os.path.dirname(LABEL_DINAMIS),
                                   "label_dinamis_detail.json"), encoding="utf-8"))
             m1_tertunda_names = {e["polity"] for e in _det.get("entri", [])
                                  if not e.get("tampil", True) and e["polity"] in M1_POLITY}
+            rintangan = [e for e in _det.get("entri", []) if tertunda_rintangan(e)]
         except (OSError, ValueError):
             pass
+    rintangan_names = {e["polity"] for e in rintangan}
     belum_wajib = laporkan(WAJIB_19, "Wajib L16 (19)", True)
-    belum_wajib = [n for n in belum_wajib if n not in m1_tertunda_names]
+    belum_wajib = [n for n in belum_wajib if n not in m1_tertunda_names and n not in rintangan_names]
     print()
     laporkan(BEBAS_7, "Dibebaskan L16 (7) — disebut pun tidak menggagalkan", False)
     print()
@@ -469,15 +596,48 @@ def main():
         if tertunda and M1_KETAT:
             gagal_manifest.append(f"{tertunda} pasangan M1 tertunda dan MC_M1_KETAT=1")
         print()
+    # --- TERTUNDA-RINTANGAN (Skipper 2026-12-09 20:49) ---
+    if rintangan:
+        ids = sorted({(e["shot"], e["polity"]) for e in rintangan})
+        print(f"TERTUNDA-RINTANGAN (bukan GAGAL, Skipper 2026-12-09 20:49): {len(ids)} pasangan (shot, polity) "
+              f"tersembunyi karena tak ada posisi lolos: {', '.join(f'{a}/{b}' for a, b in ids[:10])}"
+              f"{'…' if len(ids) > 10 else ''}")
+    else:
+        print("TERTUNDA-RINTANGAN: 0 pasangan (tidak ada entri manifest bertanda RINTANGAN)")
+    # --- K4: teks label polity bernama kota ---
+    events_names = sorted(label_berlabel())
+    entri_k4 = (_det or {}).get("entri", [])
+    gagal_k4, catat_k4, n_k4 = cek_k4(entri_k4, events_names)
+    print(f"K4 label polity bernama kota (nama lengkap): {n_k4} label diperiksa "
+          f"({len(entri_k4)} entri manifest + {len(events_names)} label base) — "
+          f"{'GAGAL ' + str(len(gagal_k4)) + ' butir' if gagal_k4 else 'LULUS'}")
+    if not entri_k4:
+        print("  catatan: manifest label dinamis tidak dibaca (MC_LABEL_DINAMIS tidak diset / tidak terbaca) — "
+              "K4 hanya memeriksa label base; LULUS K4 tanpa manifest tidak berlaku untuk label dinamis")
+    for g in gagal_k4:
+        print("  - GAGAL:", g)
+    for c in catat_k4:
+        print("  - catatan:", c)
+    if neg_ok is False:
+        gagal_k4.append("uji negatif K4 tidak tertangkap — gerbang rusak")
+    print()
+    gagal_semua = False
     if gagal_manifest:
         print("CEK_LABEL_POLITY: GAGAL — manifest label dinamis tidak lolos gerbang per (shot, polity) (lihat di atas).")
-        return 1
+        gagal_semua = True
     if belum_wajib:
         print("CEK_LABEL_POLITY: GAGAL — polity wajib L16 di atas disebut di frame "
               "tapi belum berlabel (label dinamisnya belum ada).")
+        gagal_semua = True
+    if gagal_k4:
+        print(f"CEK_LABEL_POLITY: GAGAL — K4: {len(gagal_k4)} label polity bernama kota tidak memakai nama lengkap.")
+        gagal_semua = True
+    if gagal_semua:
+        print(f"(berlaku untuk shot_plan_sha256={sha_plan[:12]}…, seluruh plan)")
         return 1
     print("CEK_LABEL_POLITY: LULUS — semua polity wajib L16 yang disebut di frame "
-          "sudah berlabel" + (f" (KECUALI {tertunda} pasangan label M1 TERTUNDA, Opus B4)." if tertunda else "."))
+          "sudah berlabel" + (f" (KECUALI {tertunda} pasangan label M1 TERTUNDA, Opus B4)" if tertunda else "")
+          + f"; K4 lolos; shot_plan_sha256={sha_plan[:12]}…, seluruh plan.")
     return 0
 
 
