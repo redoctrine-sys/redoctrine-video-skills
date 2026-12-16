@@ -10,3 +10,5 @@
 6. `6_B1-03_shields_on_pins_background_realms.png` - shields on their pins (no caption), other realms coloured pale in non-event hues (HRE ochre), legend rows visible (shot seconds 1.0-6.4). Rules 25.16/25.17. Open: square polygon edge near Blois (needs polity_override), Angevin label dropped, no duchy trace yet.
 
 7. `7_B1-03_leader_vassals.png` - leader lines continuous from ring centre to tag (docs 25.18); France vassals in the same blue family at lower opacity, other realms in other hues (25.19); legend 3 rows.
+
+8. `8_B1-03_labels_legend_rivers.png` - ANGEVIN and HRE labels placed in the free part of their polygon, legend 4 rows incl. shield, fewer rivers, rounded polygon corners (cosmetic). Docs 25.20.
