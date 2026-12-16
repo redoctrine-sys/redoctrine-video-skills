@@ -27,3 +27,9 @@ fakta kelak memberi angka bersumber yang disebut VO, "—" diganti angka itu
 Catatan model: latar peta skematis (bukan base DEM Terrarium), still berupa
 placeholder berlabel ukuran, font serif/sans stand-in mockup — produksi
 memakai Alegreya/Alegreya Sans dan label tempat 14,625 px @1280.
+
+## Revisi 16 Des 2026 (Claude Code, atas keputusan Ridho)
+- Contoh dibuat ulang oleh `scripts/make_examples.py` (geometri engine: peta 1120×623, rel 160 px, band subtitle 97 px; font Alegreya dari `engines/atlas-chronicle-1204/peta/fonts`).
+- `01` dan `03` (pra-kontak): **sheet dilewati** karena kekuatan kedua pihak "—"; **tanpa still** sebelum kontak; legenda di rail kanan di bawah daftar timeline; kompas kanan bawah di atas skala. File lama `01-…-pra-kontak.png` / `03-…-pra-kontak.png` diganti nama `…-sheet-dilewati.png`.
+- `02` (pasca-kontak, keadaan B): sheet 1 baris data (hasil) setinggi 190 px, still 560×315 kiri bawah dengan celah 28 px.
+- SKILL.md map-timeline v0.3.60: §23.2(b), §23.4 (kompas), §23.5.4, gerbang §23.7.

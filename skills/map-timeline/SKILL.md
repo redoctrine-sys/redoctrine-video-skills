@@ -596,10 +596,15 @@ salah satu benar [U]:
 - (a) VO menyebut minimal satu angka kekuatan/korban bersumber
   (tag ANGKA: angka ada di naskah/lembar fakta, §3.6 butir 1); atau
 - (b) pertempuran itu klimaks bloknya (kontak dinarasikan, bukan
-  sebutan sambil lalu) DAN komandan kedua pihak disebut naskah —
-  sheet tampil sebagai lembar komandan/hasil walau kekuatannya "—"
-  (lihat 23.3 butir 4; contoh Adrianople/Bouvines di
-  `review-image/data-sheet-perang/`).
+  sebutan sambil lalu) DAN komandan kedua pihak disebut naskah, DAN
+  minimal satu pihak punya angka kekuatan bersumber (keadaan A) atau
+  naskah menyebut korban/tawanan/hasil (keadaan B).
+  **Revisi Ridho 16 Des 2026:** bila kekuatan kedua pihak "—", keadaan A
+  **dilewati** (tanpa sheet pra-kontak: cukup perisai + nama pemimpin +
+  ✕ kontak + label tempat); keadaan B tetap boleh bila naskah menyebut
+  hasil (contoh Adrianople pasca-kontak). Contoh di
+  `review-image/data-sheet-perang/` (01 dan 03 = sheet dilewati, 02 =
+  keadaan B).
 
 Maksimum **1 sheet per pertempuran** dan, sebagai patokan, 1 per blok
 [U]; pertempuran kedua dalam blok yang sama hanya bila ia juga memenuhi
@@ -643,7 +648,7 @@ disebut namanya tidak mendapat sheet — cukup ✕ kontak + label tempat.
   tinggi mengikuti isi, maksimum ±260 px (2 baris data; celah ≥13 px ke still). Alasan: still 560×315 menempati
   kiri bawah, rel kanan 160 px (x 1120–1280) tidak boleh disentuh,
   kartu tanggal war + skala menempati kanan atas/kanan bawah
-  (map-creator §4.13), legenda tetap di bawah timeline bar. Sheet
+  (map-creator §4.13), legenda tetap di rail kanan di bawah daftar timeline (Ridho 16 Des: bukan strip di atas peta). Sheet
   **tidak pernah** menutup still, rel, legenda, kartu tanggal, skala,
   atau band subtitle; bila zona legenda bergeser ke kiri atas pada
   format berikutnya, legenda menang dan sheet turun di bawahnya.
@@ -660,6 +665,12 @@ disebut namanya tidak mendapat sheet — cukup ✕ kontak + label tempat.
   baris): judul ±22 px bold, nama pihak ±18 px, komandan ±15 px italic,
   angka ±28 px bold, label baris ±12 px huruf besar renggang [U].
   Label nama tempat di peta tidak berubah: tetap 14,625 px @1280.
+
+- **Kompas (Ridho 16 Des 2026):** di peta war kompas di kanan bawah,
+  tepat di atas skala (±x 1038–1096, y 475–550 @1280×720); kanan atas
+  tetap untuk kartu tanggal war. Level lain: kompas kanan atas area peta.
+  Kompas tidak boleh tumpang tindih dengan slot still, sheet, rel, skala
+  atau titik kejadian.
 
 ### 23.5 Durasi & sinkron VO — dua keadaan
 
@@ -680,9 +691,15 @@ disebut namanya tidak mendapat sheet — cukup ✕ kontak + label tempat.
    boleh tetap untuk perbandingan), minimum 4 dtk, hilang sebelum
    kamera pindah arc/zoom keluar atau still berikutnya masuk. Bila
    naskah tidak menyebut korban/hasil, keadaan B tidak ada.
-4. Sheet tidak masuk pada baris yang sama dengan still/fullscreen baru
-   (satu kejutan visual per baris); boleh tampil bersama still yang
-   sudah menetap karena posisinya tidak tumpang tindih.
+4. **Still/fullscreen vs sheet (revisi Ridho 16 Des 2026):** tidak ada
+   still atau fullscreen sama sekali selama war map berjalan, dari tahap
+   awal sampai kontak — jadi keadaan A (pra-kontak) tampil TANPA still.
+   Still boleh tampil lagi sesudah kontak (bersama keadaan B), tidak pada
+   baris yang sama dengan masuknya sheet (satu kejutan visual per baris),
+   dan slot still (dinamis, 560×315 → min 440×248) menghindari kotak
+   sheet: sheet 1 baris data setinggi ±190 px (y 72–262) membuat still
+   560×315 muat di kiri bawah dengan celah ≥13 px; sheet lebih tinggi →
+   still mengecil atau pindah slot. Sheet tidak menggeser peta.
 
 ### 23.6 Hubungan dengan war map
 
@@ -711,7 +728,9 @@ tawanan_hasil}], masuk_s, keluar: kontak, masuk_b_s}`. Setiap angka
 wajib `sumber_baris` menunjuk baris naskah/lembar fakta; tanpa itu
 angka diganti "—" atau barisnya disembunyikan, bukan diisi.
 
-GAGAL (render ditahan) bila: sheet di level selain perang; angka tanpa
+GAGAL (render ditahan) bila: sheet di level selain perang; sheet keadaan A
+tampil padahal kekuatan kedua pihak "—"; still/fullscreen tampil sebelum
+kontak (Ridho 16 Des); angka tanpa
 `sumber_baris`; baris korban tampil sebelum kontak; sheet masih tampil
 saat ✕ kontak muncul; tampil <4 dtk; menutup still/rel/legenda/kartu
 tanggal/skala/subtitle/titik kontak; label angka perisai dan sheet
