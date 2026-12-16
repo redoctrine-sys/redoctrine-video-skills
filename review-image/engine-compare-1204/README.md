@@ -18,3 +18,5 @@
 11. `11_B1-01_region_no_arrow.png`: B1-01 after arrow rule (25.23): call arrow removed, HUNGARY label no longer covered; duchy proxy + city/label conflict rule active. Open: Rome tag touches the still plate; cities dropped by conflict rule (Paris, Reims, Cairo, Damascus, Antioch); wash coverage 65
 11. `11_B1-01_region_no_arrow.png`: B1-01 after arrow rule (25.23): call arrow removed, HUNGARY label no longer covered; duchy proxy and city/label conflict rule active. Open: Rome tag touches the still plate; cities dropped by the conflict rule (Paris, Reims, Cairo, Damascus, Antioch); wash coverage 65 pct.
 12. `12_B1-05_region_rerun.png`: B1-05 rerun, same engine. Wash coverage 57 pct; data-shot legend still shows only the hatching row.
+13. `13_B1-01_region_nowash_shields.png`: region without background wash (borders dashed, labels stay), all city shields filled (bars/cross emblems from the v18 kit).
+14. `14_B1-05_region_nowash_shields.png`: same for B1-05.
