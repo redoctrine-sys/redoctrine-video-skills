@@ -21,3 +21,4 @@
 13. `13_B1-01_region_nowash_shields.png`: region without background wash (borders dashed, labels stay), all city shields filled (bars/cross emblems from the v18 kit).
 14. `14_B1-05_region_nowash_shields.png`: same for B1-05.
 15. `15_B1-01_region_map_up.png`: B1-01 camera moved up 3.5 deg: Rome tag now clear of the still plate, AYYUBID and HUNGARY labels whole. Open: compass covers the KIPCHAK STEPPE arc label; cities Paris/Reims/Cairo/Damascus/Antioch dropped by the conflict rule.
+16-18. Legend with symbols: B1-01 and B1-05 (region), B1-03 (tactical). Colour swatches at real opacity, hatch box, shield, ring dot; labels shortened for the rail.
