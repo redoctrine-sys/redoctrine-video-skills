@@ -3,7 +3,7 @@ name: map-creator
 description: 'Create the base maps themselves for Atlas Chronicle / map-timeline episodes: one label-free DEM (Terrarium tiles only) for region/tactical/war, historical border and location masking from a reference dataset (Cliopatria) selected by year, styled in the locked v4 watercolour wash + torn-paper language. Use when building, fixing, or QC-ing a map base, relief, territory colouring, border mask, or map style — before any episode rendering.'
 ---
 
-# Map Creator — pembuat peta dasar (v0.1.13, 2026-12-15)
+# Map Creator — pembuat peta dasar (v0.1.14, 2026-12-16)
 
 **Referensi terkunci (Skipper, 2026-12-15):** empat map acuan styling —
 world v4, region frame Blok 1 v3, taktis Seine lembut wash, war Gaillard
@@ -132,6 +132,8 @@ Mengacu **region map basis-v4 terkunci** (`region-r1-basis-v4-persis.jpg`, vonis
     - **Kartu taktis:** kartu tanggal kanan atas (bulan + tahun, mis. Mar 1204, subjudul pihak England–France, garis aksen warna pihak), legenda kotak parchment **di bawah timeline bar** [v0.1.13, Skipper 2026-12-15 malam: "Legenda dimasukan ke bawah timeline bar aja"; kanan atas v0.1.12 = riwayat DIGANTIKAN] maks 3 entri hanya simbol/status tergambar (Troops, Disputed …), skala batang kanan bawah (0–50–100 km pada acuan). Khusus taktis, kartu/banner/legenda gaya frame acuan ini berlaku menggantikan kertas sobek §4.6 untuk elemen taktis tersebut.
     - **Year labeling** kartu tanggal di atas + rel timeline kanan penuh + band subtitle bawah sesuai format episode; year/labeling hilang = GAGAL (§4.7). Posisi/ukuran still mengikuti kunci terbaru §4.8 (bawah kiri 560×315), bukan komposisi frame acuan lama.
     - Menyimpang dari acuan ini (laut berwarna, wilayah tanpa wash/flat jenuh, sungai lurus/karangan, label sans/banner menutupi lokasi, kastil tanpa logo, panah bukan perjalanan, legenda memuat simbol tak tergambar, kartu tanggal/skala hilang) = GAGAL, kecuali perintah Skipper.
+
+16. **DATA SHEET PERANG (2026-12-16, aturan isi/waktu di map-timeline §23):** panel fakta perang kertas sobek (242,231,197) bertekstur, tepi sobek + bayangan, tanpa outline lurus, pin/segel kecil di kepala; lebar 440 px @1280 di kiri atas area peta (x 24–464, y mulai 72, tinggi maksimum ±260 px (2 baris data; celah ≥13 px ke still)) — tidak menutup still 560×315 kiri bawah, rel kanan 160 px, legenda di bawah timeline bar, kartu tanggal/skala war, band subtitle, atau titik kontak (formasi dibingkai x ≥ 620, ≥60 px bebas). Dua kolom pihak: perisai pemimpin yang sama dengan di formasi + nama pihak warna pihaknya + komandan; baris data maksimum 3 (`Strength`, sesudah kontak `Casualties`/`Captured`/`Result`); angka besar Alegreya ±28 px bold, judul ±22 px, label baris Alegreya Sans ±12 px huruf besar; label tempat tetap 14,625 px. Tanpa wash/arsir di panel (arsir hanya sengketa di peta), tanpa garis penghubung ke formasi; angka tak disebut naskah = "—", baris korban disembunyikan sebelum kontak. Contoh: `review-image/data-sheet-perang/`.
 
 ## 5. Pipeline kerja
 

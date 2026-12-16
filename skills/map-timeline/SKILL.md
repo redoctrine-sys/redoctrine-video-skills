@@ -3,7 +3,9 @@ name: map-timeline
 description: 'Produce a narrated world-map timeline documentary episode end to end — the condition of the whole world in one slice of the timeline (CK3/EU4-like: many rulers moving at once, some connected, some not; the title event is only a time marker, all windows equal) — from per-country event inventory and date verification through script, shot list, Helio VO, code-rendered map frames, assembly, and QC. Use when asked to make or continue a map-timeline episode in this format ("Tahun yang Mengubah Peta").'
 ---
 
-# Tahun yang Mengubah Peta — skill inti (DRAFT v0.3.58)
+# Tahun yang Mengubah Peta — skill inti (DRAFT v0.3.59)
+
+**Revisi 2026-12-16 (v0.3.59) — DATA SHEET PERANG (§23):** panel fakta perang kertas sobek (kekuatan, komandan, korban) sebagai pendamping war map; aturan lengkap di §23, styling di map-creator §4.16, contoh visual di `review-image/data-sheet-perang/`.
 
 **Revisi 2026-12-15 malam (v0.3.58) — LEGENDA DI BAWAH TIMELINE BAR:** legenda tepat di **bawah timeline bar** (keputusan Skipper: "Legenda dimasukan ke bawah timeline bar aja"), menggantikan kanan atas v0.3.57 dan kiri bawah lama; semua sebutan posisi legenda lain di bawah = riwayat DIGANTIKAN.
 
@@ -557,3 +559,164 @@ Region map v3 sudah bagus, tidak disentuh. Angka di bawah menggantikan teks lama
 8. **Panah hanya perjalanan:** gerak pasukan/armada/orang; panggilan, seruan, hubungan, dan pengaruh tanpa panah.
 9. **Bagian peta tidak hilang:** tidak ada area kosong/bantalan polos besar; peta mengisi area peta.
 10. **Tidak dobel:** satu nama satu label; label baked sembunyi saat tag tampil (gate label ganda).
+
+## §23 (2026-12-16) — Data sheet perang (panel fakta: kekuatan, komandan, korban)
+
+Pijakan: aturan visual §3.6 (keterangan angka) + kunci layout yang berlaku
+(still 560×315 kiri bawah, rel kanan 160 px, legenda di bawah timeline bar,
+kertas sobek, Alegreya, label tempat 14,625 px @1280, arsir hanya sengketa,
+panah hanya perjalanan, blok pasukan hanya war map 3–8 per sisi). Butir
+bertanda [U] = usulan baru seksi ini, belum vonis mata Skipper; sisanya
+warisan §3.6/kunci lama.
+
+### 23.1 Definisi — dua bentuk keterangan perang, jangan dobel
+
+1. **Label angka di peta** (§3.6, bentuk lama): angka di bawah perisai +
+   nama pemimpin pihaknya, menempel formasi di war map.
+2. **Data sheet** (bentuk baru): panel kertas sobek dua kolom pihak yang
+   merangkum pertempuran — judul + tanggal, nama pihak, komandan,
+   kekuatan, dan (sesudah kontak) korban/tawanan/hasil. Modelnya panel
+   fakta perang ala Epic History/HistoryMarche, diterjemahkan ke bahasa
+   kertas v4 kita, bukan disalin mentah.
+3. **Anti-dobel [U]:** selama data sheet tampil, label angka di bawah
+   perisai disembunyikan (perisai + nama pemimpin di formasi tetap
+   tampil). Satu angka satu tempat per frame, sama seperti aturan label
+   ganda §22.10. Sesudah sheet hilang label angka boleh tampil lagi bila
+   barisnya masih berjalan.
+
+### 23.2 Kapan dipakai — gerbang masuk
+
+Data sheet HANYA di level **perang** (kanvas war: kontak + manuver
+bersumber, ≥2 baris tentang satu pertempuran). Di region/taktis keterangan
+angka tetap kartu fakta panel ("siapa, di mana, berapa", ≤120 karakter,
+§3.6); pengepungan tanpa manuver tetap taktis dan tidak memakai sheet;
+dunia/prolog dilarang. Di dalam level perang, sheet tampil hanya bila
+salah satu benar [U]:
+
+- (a) VO menyebut minimal satu angka kekuatan/korban bersumber
+  (tag ANGKA: angka ada di naskah/lembar fakta, §3.6 butir 1); atau
+- (b) pertempuran itu klimaks bloknya (kontak dinarasikan, bukan
+  sebutan sambil lalu) DAN komandan kedua pihak disebut naskah —
+  sheet tampil sebagai lembar komandan/hasil walau kekuatannya "—"
+  (lihat 23.3 butir 4; contoh Adrianople/Bouvines di
+  `review-image/data-sheet-perang/`).
+
+Maksimum **1 sheet per pertempuran** dan, sebagai patokan, 1 per blok
+[U]; pertempuran kedua dalam blok yang sama hanya bila ia juga memenuhi
+(a)/(b) dan sheet pertama sudah lama hilang. Pertempuran yang hanya
+disebut namanya tidak mendapat sheet — cukup ✕ kontak + label tempat.
+
+### 23.3 Isi — urutan baris tetap, angka tidak dikarang
+
+1. **Kepala:** "BATTLE OF <TEMPAT>" + tanggal (hari/bulan/tahun sejauh
+   naskah menyebutnya; presisi layar tidak melebihi presisi naskah).
+2. **Dua kolom pihak**, urutan mengikuti urutan VO menyebutnya [U]:
+   perisai kecil pemimpin (perisai yang sama dengan di formasi — satu
+   identitas) + nama pihak berwarna warna pihaknya + nama komandan di
+   bawahnya (ejaan sama dengan VO/subtitle). Komandan kedua hanya bila
+   naskah menyebutnya dan menentukan hasil (mis. tawanan bernama);
+   maksimum 2 nama per kolom [U].
+3. **Baris data, maksimum 3:** `Strength` (kekuatan), lalu sesudah
+   kontak `Casualties` (korban) dan/atau `Captured`/`Result` satu baris
+   pendek (tawanan bernama, pemimpin lari/mati — hanya yang disebut
+   naskah). Tidak ada baris lain (bukan persen, bukan rasio, bukan
+   "morale").
+4. **Angka hanya dari naskah/lembar fakta** (§3.6): estimasi ditulis
+   "±10.000"/"est.", sumber bertentangan ditulis rentang
+   "8.000–12.000", angka kronik yang diperdebatkan tidak dijadikan
+   penghitung animasi. Pihak yang angkanya tidak disebut/bersumber
+   ditulis **"—"**, tidak diisi dari pengetahuan umum, ensiklopedia,
+   atau perkiraan builder. Satuan harus sama untuk kedua pihak; bila
+   sumber hanya memberi satuan berbeda (mis. ksatria vs orang), satuan
+   ditulis menempel angka per kolom, tidak disamakan diam-diam.
+5. **Korban hanya sesudah kontak dan hanya bila naskah menyebutnya**
+   (§3.6). Sebelum kontak baris korban **disembunyikan** (bukan "—")
+   supaya sheet pra-kontak tidak membocorkan hasil; "—" pada baris
+   korban hanya tampil di keadaan pasca-kontak bila naskah menyebut
+   korban tanpa angka (mis. "many knights died").
+6. Teks sheet bukan salinan baris VO (aturan kartu fakta §4 berlaku):
+   nama + angka + label baris saja, tanpa kalimat narasi.
+
+### 23.4 Posisi & ukuran (@1280×720)
+
+- **Kiri atas area peta** [U]: x 24–464 (lebar 440 px), y mulai 72,
+  tinggi mengikuti isi, maksimum ±260 px (2 baris data; celah ≥13 px ke still). Alasan: still 560×315 menempati
+  kiri bawah, rel kanan 160 px (x 1120–1280) tidak boleh disentuh,
+  kartu tanggal war + skala menempati kanan atas/kanan bawah
+  (map-creator §4.13), legenda tetap di bawah timeline bar. Sheet
+  **tidak pernah** menutup still, rel, legenda, kartu tanggal, skala,
+  atau band subtitle; bila zona legenda bergeser ke kiri atas pada
+  format berikutnya, legenda menang dan sheet turun di bawahnya.
+- Posisi **tetap** walau still sedang tidak tampil — sheet tidak
+  berpindah-pindah antarpertempuran [U]. Kamera membingkai formasi +
+  titik kontak di kanan sheet (x ≥ 620), ≥60 px bebas dari tepi sheet,
+  sama seperti titik kejadian bebas dari still.
+- **Kertas sobek** (242,231,197) bertekstur, tepi sobek + bayangan
+  offset, TANPA garis border/outline lurus, pin/segel kecil di kepala
+  panel boleh (model kartu fakta §4.6 map-creator). Aksen warna pihak
+  hanya pada nama pihak + garis aksen kepala kolom; sheet tanpa wash
+  wilayah dan tanpa arsir (arsir hanya tanah sengketa di peta).
+- **Font Alegreya** (serif konten historis) + Alegreya Sans (label
+  baris): judul ±22 px bold, nama pihak ±18 px, komandan ±15 px italic,
+  angka ±28 px bold, label baris ±12 px huruf besar renggang [U].
+  Label nama tempat di peta tidak berubah: tetap 14,625 px @1280.
+
+### 23.5 Durasi & sinkron VO — dua keadaan
+
+1. **Keadaan A (pra-kontak):** masuk pada kata angka/komandan pertama
+   disebut VO (onset terukur, transisi −0,20 dtk seperti panel), masuk
+   0,4 dtk geser+memudar, **minimum 4 dtk** (§3.6), target 6–9 dtk.
+   Angka tidak pernah tampil sebelum VO menyebutnya. Kolom pihak yang
+   disebut duluan menyala penuh; kolom lawan redup ±60% sampai pihaknya
+   disebut, lalu menyala [U]. Angka estimasi/rentang tidak di-count-up;
+   angka pasti pun cukup memudar masuk.
+2. **Hilang saat kontak** (§3.6): sheet memudar 0,4 dtk dan sudah
+   hilang bersamaan ✕ kontak muncul (ketuk 2), supaya manuver + kontak
+   terbaca tanpa panel. Bila jarak kata angka ke kontak <4 dtk, sheet
+   **tidak dipaksakan** [U]: pakai label angka di bawah perisai saja.
+3. **Keadaan B (pasca-kontak):** hanya bila naskah menyebut korban/
+   tawanan/hasil; sheet masuk lagi pada kata korban/hasil itu dengan
+   baris `Casualties`/`Captured`/`Result` terisi (baris `Strength`
+   boleh tetap untuk perbandingan), minimum 4 dtk, hilang sebelum
+   kamera pindah arc/zoom keluar atau still berikutnya masuk. Bila
+   naskah tidak menyebut korban/hasil, keadaan B tidak ada.
+4. Sheet tidak masuk pada baris yang sama dengan still/fullscreen baru
+   (satu kejutan visual per baris); boleh tampil bersama still yang
+   sudah menetap karena posisinya tidak tumpang tindih.
+
+### 23.6 Hubungan dengan war map
+
+- Sheet adalah **pendamping** war map, bukan penggantinya: blok pasukan
+  3–8 per sisi menunjukkan disposisi/manuever, sheet menunjukkan total
+  bersumber. Jumlah blok **tidak menyiratkan rasio kekuatan** kecuali
+  rasio itu bersumber (§3.4 larangan); legenda "1 blok = 1 kompi"
+  tidak berarti blok digambar sejumlah angka sheet.
+- Panah tetap hanya perjalanan/manuever bersumber (maksimum 2 per
+  pihak, berhenti di garis kontak); sheet tidak menambah panah, dan
+  garis penghubung sheet→formasi tidak dipakai [U] — kaitan dibaca dari
+  perisai + warna + nama yang sama.
+- Sheet bukan legenda: legenda war (maksimum 3 baris, hanya simbol
+  tergambar, di bawah timeline bar) tetap terpisah dan tidak memuat
+  angka; sheet tidak memuat penjelasan simbol.
+- ✕ kontak, kartu tanggal, dan skala war tetap milik peta; sheet hilang
+  saat ✕ muncul (23.5.2) dan keadaan B tidak menutup ✕/formasi yang
+  pecah (ketuk 3).
+
+### 23.7 Data plan & gerbang QC
+
+Field plan per sheet [U]: `data_sheet: {pertempuran, tanggal, pihak:
+[{nama, komandan[], perisai, kekuatan:{tampil, jenis:
+pasti|estimasi|rentang|tidak_disebut, sumber_baris}, korban:{...},
+tawanan_hasil}], masuk_s, keluar: kontak, masuk_b_s}`. Setiap angka
+wajib `sumber_baris` menunjuk baris naskah/lembar fakta; tanpa itu
+angka diganti "—" atau barisnya disembunyikan, bukan diisi.
+
+GAGAL (render ditahan) bila: sheet di level selain perang; angka tanpa
+`sumber_baris`; baris korban tampil sebelum kontak; sheet masih tampil
+saat ✕ kontak muncul; tampil <4 dtk; menutup still/rel/legenda/kartu
+tanggal/skala/subtitle/titik kontak; label angka perisai dan sheet
+tampil bersamaan; jumlah blok menyiratkan rasio tak bersumber; font
+bukan Alegreya/Alegreya Sans; outline lurus; label tempat berubah dari
+14,625 px. Contoh visual: `review-image/data-sheet-perang/` (Adrianople
+pra- + pasca-kontak, Bouvines pra-kontak; kekuatan "—" karena naskah
+terkunci tidak menyebut angka pasukan kedua pertempuran itu).
