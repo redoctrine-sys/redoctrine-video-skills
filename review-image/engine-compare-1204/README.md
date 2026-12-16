@@ -1,0 +1,4 @@
+# Engine vs locked mockup, region (Block 1, B1-03)
+1. `1_region_accept_mockup_view.jpg`: `render_region` (the v17 mockup script wrapped as a function, `engine-block/mapstyle/region_v17.py`) at the mockup's own view with the mockup inputs. Same view as `map-regen-1204-v17/region_1204.jpg`; map mean abs diff 0.39/255 (commit 9fd5a36, branch engine-prolog-config).
+2. `2_B1-03_engine_old_drawer_db91715.jpg`: B1-03 frame from the earlier engine drawer (old region renderer + patches), commit db91715. Shows what drifted from the mockup.
+3. `3_B1-03_engine_v17_drawer_4f80806.jpg`: B1-03 frame from the engine using the v17 drawer, commit 4f80806. Curved labels, v18 shields, coast ripples and dashed borders now come from the mockup script. Open points: label overlaps (VERMANDOIS under the Champagne tag, one label-pair overlap); border/polity colouring data is not final (Ridho 16 Des: Cliopatria base + duchy-level corrections from Shepherd 1911 / Droysen 1886).
