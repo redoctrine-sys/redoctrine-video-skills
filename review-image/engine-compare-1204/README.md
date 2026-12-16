@@ -6,3 +6,5 @@
 4. `4_B1-03_engine_tactical_style.png` - B1-03 with the tactical drawer (build_tactical16 as function), engine commit see below. Level rule: width >=1500 km region, 150-1499 km tactical, <150 km war (docs 25.12). Open: FRANCE label dropped by pin-zone avoid, LOIS fragment under still, river density to tune, border/fill still Cliopatria.
 
 5. `5_B1-03_tactical_tidy_labels.png` - same shot after Ridho notes: polities partitioned (no double colour), each border once, shield captions without torn plate, labels avoid tag/shield zones (FRANCE back). Rules: docs 25.13 labeling, 25.14 torn edge, 25.15 border/colour.
+
+6. `6_B1-03_shields_on_pins_background_realms.png` - shields on their pins (no caption), other realms coloured pale in non-event hues (HRE ochre), legend rows visible (shot seconds 1.0-6.4). Rules 25.16/25.17. Open: square polygon edge near Blois (needs polity_override), Angevin label dropped, no duchy trace yet.
