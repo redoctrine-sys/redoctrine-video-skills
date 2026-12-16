@@ -8,3 +8,5 @@
 5. `5_B1-03_tactical_tidy_labels.png` - same shot after Ridho notes: polities partitioned (no double colour), each border once, shield captions without torn plate, labels avoid tag/shield zones (FRANCE back). Rules: docs 25.13 labeling, 25.14 torn edge, 25.15 border/colour.
 
 6. `6_B1-03_shields_on_pins_background_realms.png` - shields on their pins (no caption), other realms coloured pale in non-event hues (HRE ochre), legend rows visible (shot seconds 1.0-6.4). Rules 25.16/25.17. Open: square polygon edge near Blois (needs polity_override), Angevin label dropped, no duchy trace yet.
+
+7. `7_B1-03_leader_vassals.png` - leader lines continuous from ring centre to tag (docs 25.18); France vassals in the same blue family at lower opacity, other realms in other hues (25.19); legend 3 rows.
