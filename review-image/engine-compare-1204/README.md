@@ -12,3 +12,5 @@
 7. `7_B1-03_leader_vassals.png` - leader lines continuous from ring centre to tag (docs 25.18); France vassals in the same blue family at lower opacity, other realms in other hues (25.19); legend 3 rows.
 
 8. `8_B1-03_labels_legend_rivers.png` - ANGEVIN and HRE labels placed in the free part of their polygon, legend 4 rows incl. shield, fewer rivers, rounded polygon corners (cosmetic). Docs 25.20.
+
+9. `9_B1-01_region_all_rules.png` (t=3.5 s of shot, still fading in) and 10. `10_B1-05_region_all_rules.png` (t=3.5 s) - region level with docs 25.13-25.20 (engine commit 69c6fcc). Known problems: crowded city labels/shields (ROUEN/REIMS/PARIS), HUNGARY arc label under route arrow and BUDAPEST, ANTIOCH vs ALEPPO city labels overlap and AYYUBID arc label crossed by city names (B1-05), legend shows the shot-data text (data-shot legend overrides the new wash legend), region-level label/city collision handling not yet like tactical.
