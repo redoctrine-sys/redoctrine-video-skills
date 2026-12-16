@@ -4,3 +4,5 @@
 3. `3_B1-03_engine_v17_drawer_4f80806.jpg`: B1-03 frame from the engine using the v17 drawer, commit 4f80806. Curved labels, v18 shields, coast ripples and dashed borders now come from the mockup script. Open points: label overlaps (VERMANDOIS under the Champagne tag, one label-pair overlap); border/polity colouring data is not final (Ridho 16 Des: Cliopatria base + duchy-level corrections from Shepherd 1911 / Droysen 1886).
 
 4. `4_B1-03_engine_tactical_style.png` - B1-03 with the tactical drawer (build_tactical16 as function), engine commit see below. Level rule: width >=1500 km region, 150-1499 km tactical, <150 km war (docs 25.12). Open: FRANCE label dropped by pin-zone avoid, LOIS fragment under still, river density to tune, border/fill still Cliopatria.
+
+5. `5_B1-03_tactical_tidy_labels.png` - same shot after Ridho notes: polities partitioned (no double colour), each border once, shield captions without torn plate, labels avoid tag/shield zones (FRANCE back). Rules: docs 25.13 labeling, 25.14 torn edge, 25.15 border/colour.
